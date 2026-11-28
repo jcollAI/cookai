@@ -272,6 +272,11 @@ async function search(q, ingredients = []) {
   recipes = [];
   links = [];
   searchIngredients = ingredients;
+  const externalSearch = $("#externalSearch");
+  const webTerms = [q, ...ingredients, "recepta"].filter(Boolean).join(" ");
+  $("#externalSearchLink").href =
+    "https://search.brave.com/search?" + new URLSearchParams({ q: webTerms });
+  externalSearch.classList.add("hidden");
   render();
   $("#status").textContent = "Buscant receptes reals…";
   try {
@@ -294,19 +299,22 @@ async function search(q, ingredients = []) {
       categories
         .map((c) => `<option value="${safe(c)}">${safe(c)}</option>`)
         .join("");
-    const braveText =
-      {
-        not_configured: "Brave pendent de configuració.",
-        error: "Brave no ha respost correctament.",
-        rate_limited: "Brave ha arribat al límit de consultes.",
-        ok: "",
-      }[data.braveStatus] || "";
+    const recipeCount = recipes.length;
+    const linkCount = links.length;
+    const catalogStatus = recipeCount
+      ? `${recipeCount} ${recipeCount === 1 ? "recepta al catàleg" : "receptes al catàleg"}.`
+      : "No hem trobat cap recepta al catàleg per a aquesta cerca.";
+    const linksStatus = linkCount
+      ? ` ${linkCount} ${linkCount === 1 ? "recepta disponible a la web original." : "receptes disponibles a les webs originals."}`
+      : "";
     $("#status").textContent =
-      `${recipes.length} receptes reals i ${links.length} enllaços web. ${!recipes.length ? "Prova un nom més senzill o en anglès. " : ""}${braveText} ${data.warning || ""}`;
+      catalogStatus + linksStatus + (data.warning ? " " + data.warning : "");
+    externalSearch.classList.toggle("hidden", recipeCount > 0);
     render();
   } catch (e) {
     if (e.name === "AbortError" || id !== requestId) return;
-    $("#status").textContent = "Error: " + e.message;
+    $("#status").textContent = "No s’ha pogut completar la cerca: " + e.message;
+    externalSearch.classList.remove("hidden");
   }
 }
 $("#searchForm").onsubmit = (e) => {

@@ -72,3 +72,28 @@ test("burst protection caps requests and expires without accumulating unbounded 
   assert.equal(allowRequest(req, 0), false);
   assert.equal(allowRequest(req, 60001), true);
 });
+
+test("pork cheek searches have verified recipe links even if TheMealDB has no match", async () => {
+  const original = global.fetch;
+  try {
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({ meals: null }),
+    });
+    const r = response();
+    await search(
+      { method: "GET", query: { q: "galtes de porc" }, headers: {} },
+      r,
+    );
+    assert.equal(r.code, 200);
+    assert.equal(r.data.recipes.length, 0);
+    assert.equal(r.data.links.length, 3);
+    assert.ok(
+      r.data.links.every(
+        (link) => new URL(link.url).hostname === "www.3cat.cat",
+      ),
+    );
+  } finally {
+    global.fetch = original;
+  }
+});

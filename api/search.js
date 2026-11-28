@@ -1,6 +1,6 @@
 import { allowRequest } from "../lib/request-guard.js";
 import { parseRecipeSchema } from "../lib/recipe-schema.js";
-import { canonical, translateQuery } from "../lib/ingredients.js";
+import { canonical, norm, translateQuery } from "../lib/ingredients.js";
 const validUrl = (s) => {
   try {
     const u = new URL(s);
@@ -73,6 +73,36 @@ async function structured(q, ingredients) {
     .slice(0, 40)
     .map(parseMeal);
 }
+// Editorial links cover a known gap in the structured catalog. Full recipes stay at the source.
+function sourceLinks(q) {
+  const terms = norm(q)
+    .replace(/[^a-z ]/g, " ")
+    .replace(/ +/g, " ")
+    .trim();
+  if (
+    !/^(?:recepta (?:de )?)?(?:galtes? de porc|carrilleras? de cerdo|pork cheeks?)(?: (?:al forn|al vi|guisades?|guisadas?|estofades?))?$/.test(
+      terms,
+    )
+  )
+    return [];
+  return [
+    {
+      title: "Galtes de porc al forn a la catalana",
+      url: "https://www.3cat.cat/tv3/cuines/recepta/galtes-de-porc-al-forn-a-la-catalana/1496/",
+      description: "Cuines · 3Cat",
+    },
+    {
+      title: "Galtes de porc al vi",
+      url: "https://www.3cat.cat/tv3/cuines/recepta/galtes-de-porc-al-vi/32396/",
+      description: "Cuines · 3Cat",
+    },
+    {
+      title: "Galta de porc guisada",
+      url: "https://www.3cat.cat/tv3/cuines/recepta/galta-de-porc-guisada/9182/",
+      description: "Cuines · 3Cat",
+    },
+  ];
+}
 async function webSearch(q, ingredients) {
   if (!(process.env.BRAVE_API_KEY || process.env.BRAVE_SEARCH_API_KEY))
     return { links: [], status: "not_configured" };
@@ -143,28 +173,29 @@ export default async function handler(req, res) {
     ...(meals.status === "fulfilled" ? meals.value : []),
     ...brave.links.map((x) => x.recipe).filter(Boolean),
   ];
-  if (meals.status === "rejected" && !brave.links.length)
-    return res
-      .status(502)
-      .json({
-        error: "No s’han pogut carregar receptes reals. Torna-ho a provar.",
-        braveStatus: brave.status,
-      });
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
-  return res
-    .status(200)
-    .json({
-      recipes,
-      links: brave.links,
-      braveConfigured: !!(
-        process.env.BRAVE_API_KEY || process.env.BRAVE_SEARCH_API_KEY
-      ),
+  const links = [
+    ...new Map(
+      [...sourceLinks(q), ...brave.links].map((link) => [link.url, link]),
+    ).values(),
+  ];
+  if (meals.status === "rejected" && !links.length)
+    return res.status(502).json({
+      error: "No s’han pogut carregar receptes reals. Torna-ho a provar.",
       braveStatus: brave.status,
-      source: "TheMealDB",
-      warning:
-        meals.status === "rejected"
-          ? "TheMealDB no està disponible; es mostren només enllaços web."
-          : "",
-      translatedQuery: translateQuery(q),
     });
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+  return res.status(200).json({
+    recipes,
+    links,
+    braveConfigured: !!(
+      process.env.BRAVE_API_KEY || process.env.BRAVE_SEARCH_API_KEY
+    ),
+    braveStatus: brave.status,
+    source: "TheMealDB",
+    warning:
+      meals.status === "rejected"
+        ? "TheMealDB no està disponible; es mostren només enllaços web."
+        : "",
+    translatedQuery: translateQuery(q),
+  });
 }

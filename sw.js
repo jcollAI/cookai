@@ -1,4 +1,4 @@
-const CACHE = "cookai-shell-v2";
+const CACHE = "cookai-shell-v3";
 const SHELL = [
   "/",
   "/index.html",
