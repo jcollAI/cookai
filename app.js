@@ -126,7 +126,7 @@ function tab(id) {
   history.replaceState(
     { tab: id },
     "",
-    id === "explore" ? location.pathname : "#" + id,
+    location.pathname + location.search + (id === "explore" ? "" : "#" + id),
   );
 }
 document
@@ -171,68 +171,60 @@ function card(r) {
     m = meta(r),
     n = recipeNutrition(r, m),
     isSaved = saved.some((x) => x.id === r.id);
-  return `<article class="card"><div class="food">${r.image ? `<img src="${safe(safeUrl(r.image))}" alt="${safe(r.name)}" loading="lazy" referrerpolicy="no-referrer">` : '<div class="food-placeholder">A taula.</div>'}<button class="heart" data-save="${safe(r.id)}" aria-label="${isSaved ? "Treure dels favorits" : "Desar recepta"}">${isSaved ? "♥" : "♡"}</button></div><div class="card-body"><span class="meta">${safe(r.category)} · ${safe(r.area)}</span><h3>${safe(r.name)}</h3><p class="meta">${m.minutes ? safe(m.minutes) + (metadata[r.id]?.minutes ? " min · anotat" : " min · font") : "Temps no indicat"}${m.difficulty ? " · " + safe(m.difficulty) : ""}</p><p class="desc">Tens ${s.have.length} de ${r.ingredients.length} ingredients${n?.protein != null ? ` · ${n.protein} g proteïna/ració` : ""}</p><div class="match-track" aria-hidden="true"><span style="width:${Math.round(s.ratio * 100)}%"></span></div>${searchIngredients.length ? `<p class="meta">Coincideixen ${score(r, searchIngredients).have.length} ingredients de cerca</p>` : ""}<div class="card-actions"><button class="secondary" data-recipe="${safe(r.id)}">Veure recepta</button><button class="orange" data-adapt="${safe(r.id)}">Adaptar</button></div></div></article>`;
+  return `<article class="card"><div class="food">${r.image ? `<img src="${safe(safeUrl(r.image))}" alt="${safe(r.name)}" loading="lazy" referrerpolicy="no-referrer">` : '<div class="food-placeholder">A taula.</div>'}<button class="heart" data-save="${safe(r.id)}" aria-label="${isSaved ? "Treure dels favorits" : "Desar recepta"}">${isSaved ? "♥" : "♡"}</button></div><div class="card-body"><span class="meta">${safe(r.category)} · ${safe(r.area)}</span><h3>${safe(r.name)}</h3><p class="meta">${m.minutes ? safe(m.minutes) + (metadata[r.id]?.minutes ? " min · anotat" : " min · font") : "Temps no indicat"}${m.difficulty ? " · " + safe(m.difficulty) : ""}</p><p class="desc">Tens ${s.have.length} de ${r.ingredients.length} ingredients${n?.protein != null ? ` · ${n.protein} g proteïna/ració` : ""}</p><div class="match-track" aria-hidden="true"><span style="width:${Math.round(s.ratio * 100)}%"></span></div>${searchIngredients.length ? `<p class="meta">Coincideixen ${requestedMatches(r)} ingredients de cerca</p>` : ""}<div class="card-actions"><button class="secondary" data-recipe="${safe(r.id)}">Veure recepta</button><button class="orange" data-adapt="${safe(r.id)}">Adaptar</button></div></div></article>`;
+}
+function requestedMatches(recipe) {
+  return searchIngredients.filter((term) => score(recipe, [term]).have.length)
+    .length;
 }
 function render() {
-  let list = recipes.filter((r) => {
-    const s = score(r, pantry),
-      m = meta(r),
-      match = $("#match").value,
-      time = $("#timeFilter").value,
-      diet = $("#dietFilter").value;
+  const allRequired = $("#requireAll").checked && searchIngredients.length > 0;
+  const onlyVegetarian = $("#vegetarianFilter").checked;
+  const hasTimes = recipes.some((r) => meta(r).minutes > 0);
+  const minutesField = $("#maxMinutes");
+  const limit =
+    hasTimes && minutesField.validity.valid ? Number(minutesField.value) : 0;
+  const hasProfile =
+    (profile.diet && profile.diet !== "cap") || Boolean(profile.avoid);
+  const useProfile = hasProfile && $("#applyProfileFilter").checked;
+  const filtersActive =
+    allRequired || onlyVegetarian || limit > 0 || useProfile;
+  $("#profileFilterOption").classList.toggle("hidden", !hasProfile);
+  $("#resultFilters").classList.toggle("hidden", !recipes.length);
+  $("#requireAllOption").classList.toggle("hidden", !searchIngredients.length);
+  $("#timeOption").classList.toggle("hidden", !hasTimes);
+  $("#resetFilters").classList.toggle("hidden", !filtersActive);
+
+  const list = recipes.filter((r) => {
+    if (limit && (!meta(r).minutes || meta(r).minutes > limit)) return false;
     if (
-      (match === "some" && !s.have.length) ||
-      (match === "full" && s.missing.length)
+      (onlyVegetarian || (useProfile && profile.diet === "vegetarià")) &&
+      !vegetarian(r)
     )
       return false;
-    if (time !== "all" && (!m.minutes || m.minutes > Number(time)))
-      return false;
     if (
-      (diet === "vegetarià" && !vegetarian(r)) ||
-      (diet === "alta proteïna" &&
-        !(m.highProtein || (recipeNutrition(r, m)?.protein ?? 0) >= 20))
+      useProfile &&
+      profile.diet === "alta proteïna" &&
+      !(
+        meta(r).highProtein || (recipeNutrition(r, meta(r))?.protein ?? 0) >= 20
+      )
     )
       return false;
     if (
-      $("#difficultyFilter").value &&
-      m.difficulty !== $("#difficultyFilter").value
-    )
-      return false;
-    if ($("#categoryFilter").value && r.category !== $("#categoryFilter").value)
-      return false;
-    if (
+      useProfile &&
       profile.avoid &&
       r.ingredients.some((i) => canonical(i.name) === canonical(profile.avoid))
     )
       return false;
-    if (searchIngredients.length) {
-      const hit = (x) =>
-        r.ingredients.some((i) => canonical(i.name) === canonical(x));
-      if (
-        ($("#ingredientMode").value === "all" &&
-          !searchIngredients.every(hit)) ||
-        ($("#ingredientMode").value === "any" && !searchIngredients.some(hit))
-      )
-        return false;
-    }
-    return true;
+    return (
+      !allRequired ||
+      searchIngredients.every((term) => score(r, [term]).have.length > 0)
+    );
   });
-  const sort = $("#sort").value;
-  list.sort((a, b) =>
-    sort === "name"
-      ? a.name.localeCompare(b.name)
-      : sort === "fast"
-        ? (meta(a).minutes || Infinity) - (meta(b).minutes || Infinity)
-        : sort === "easy"
-          ? (["Fàcil", "Mitjana", "Difícil"].indexOf(meta(a).difficulty) + 1 ||
-              99) -
-            (["Fàcil", "Mitjana", "Difícil"].indexOf(meta(b).difficulty) + 1 ||
-              99)
-          : (score(b, searchIngredients).have.length -
-              score(a, searchIngredients).have.length) *
-              2 +
-            score(b, pantry).ratio -
-            score(a, pantry).ratio,
+  list.sort(
+    (a, b) =>
+      requestedMatches(b) - requestedMatches(a) ||
+      score(b, pantry).ratio - score(a, pantry).ratio,
   );
   $("#resultCount").textContent = recipes.length
     ? `${list.length} de ${recipes.length} receptes`
@@ -244,7 +236,7 @@ function render() {
   $("#results").innerHTML =
     list.map(card).join("") ||
     (recipes.length
-      ? '<div class="empty">No hi ha receptes amb aquests filtres. Prova de relaxar-los.</div>'
+      ? '<div class="empty">Cap recepta compleix els filtres o les preferències del perfil. Pots netejar els filtres o canviar les preferències.</div>'
       : "");
   $("#links").innerHTML = links
     .map(
@@ -271,7 +263,11 @@ async function search(q, ingredients = []) {
   const id = ++requestId;
   recipes = [];
   links = [];
-  searchIngredients = ingredients;
+  searchIngredients = [
+    ...new Map(
+      ingredients.map((ingredient) => [canonical(ingredient), ingredient]),
+    ).values(),
+  ];
   const externalSearch = $("#externalSearch");
   const webTerms = [q, ...ingredients, "recepta"].filter(Boolean).join(" ");
   $("#externalSearchLink").href =
@@ -291,14 +287,6 @@ async function search(q, ingredients = []) {
       throw Error(data.error || "No s’ha pogut completar la cerca");
     recipes = data.recipes || [];
     links = (data.links || []).filter((x) => !x.recipe);
-    const categories = [
-      ...new Set(recipes.map((r) => r.category).filter(Boolean)),
-    ].sort();
-    $("#categoryFilter").innerHTML =
-      '<option value="">Totes les categories</option>' +
-      categories
-        .map((c) => `<option value="${safe(c)}">${safe(c)}</option>`)
-        .join("");
     const recipeCount = recipes.length;
     const linkCount = links.length;
     const catalogStatus = recipeCount
@@ -336,21 +324,18 @@ async function pantrySearch() {
   }
   $("#query").value = "";
   $("#filterIngredients").value = pantry.join(", ");
-  $("#ingredientMode").value = "any";
+  $("#requireAll").checked = false;
   await search("", pantry);
 }
 $("#suggest").onclick = pantrySearch;
 $("#suggestHero").onclick = pantrySearch;
 for (const id of [
-  "match",
-  "sort",
-  "timeFilter",
-  "dietFilter",
-  "ingredientMode",
-  "difficultyFilter",
-  "categoryFilter",
+  "requireAll",
+  "vegetarianFilter",
+  "maxMinutes",
+  "applyProfileFilter",
 ])
-  $("#" + id).onchange = render;
+  $("#" + id).oninput = render;
 function shopRender() {
   $("#shopList").innerHTML =
     shopping
@@ -476,7 +461,6 @@ $("#stopTimer").onclick = () => {
 $("#profileName").value = profile.name || "";
 $("#profileDiet").value = profile.diet || "cap";
 $("#profileAvoid").value = profile.avoid || "";
-$("#dietFilter").value = profile.diet === "cap" ? "all" : profile.diet;
 $("#profileForm").onsubmit = (e) => {
   e.preventDefault();
   profile = {
@@ -485,7 +469,7 @@ $("#profileForm").onsubmit = (e) => {
     avoid: $("#profileAvoid").value.trim(),
   };
   save("profile", profile);
-  $("#dietFilter").value = profile.diet === "cap" ? "all" : profile.diet;
+  $("#applyProfileFilter").checked = true;
   render();
   $("#profileStatus").textContent = " Preferències desades";
 };
@@ -495,6 +479,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.query) {
     $("#query").value = b.dataset.query;
     $("#filterIngredients").value = "";
+    $("#requireAll").checked = false;
     search(b.dataset.query);
   }
   if (b.dataset.removePantry !== undefined) {
@@ -751,12 +736,10 @@ $("#copyShopping").onclick = async () => {
   }
 };
 $("#resetFilters").onclick = () => {
-  for (const id of ["match", "timeFilter", "dietFilter"])
-    $("#" + id).value = "all";
-  $("#sort").value = "match";
-  $("#difficultyFilter").value = "";
-  $("#categoryFilter").value = "";
-  $("#ingredientMode").value = "rank";
+  $("#requireAll").checked = false;
+  $("#vegetarianFilter").checked = false;
+  $("#maxMinutes").value = "";
+  $("#applyProfileFilter").checked = false;
   render();
 };
 document.addEventListener("click", (e) => {

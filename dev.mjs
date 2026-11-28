@@ -3,11 +3,19 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import handler from "./api/search.js";
 import products from "./api/products.js";
+import authConfig from "./api/auth-config.js";
+import authSdk from "./api/auth-sdk.js";
+const routes = {
+  "/api/search": handler,
+  "/api/products": products,
+  "/api/auth-config": authConfig,
+  "/api/auth-sdk": authSdk,
+};
 const root = process.cwd();
 http
   .createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
-    if (["/api/search", "/api/products"].includes(url.pathname)) {
+    if (Object.hasOwn(routes, url.pathname)) {
       req.query = Object.fromEntries(url.searchParams);
       res.status = (n) => {
         res.statusCode = n;
@@ -17,7 +25,7 @@ http
         res.setHeader("Content-Type", "application/json");
         res.end(JSON.stringify(j));
       };
-      return (url.pathname === "/api/products" ? products : handler)(req, res);
+      return routes[url.pathname](req, res);
     }
     try {
       if (

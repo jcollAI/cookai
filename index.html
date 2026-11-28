@@ -31,6 +31,9 @@
         >Cook<span>AI</span><small>LA TEVA CUINA, CADA DIA</small></a
       >
       <div class="header-actions">
+        <button id="accountButton" type="button" class="secondary">
+          Inicia sessió
+        </button>
         <button id="themeToggle" class="icon-button" aria-label="Canviar tema">
           ◐</button
         ><button
@@ -96,22 +99,19 @@
                 Buscar <span aria-hidden="true">↗</span>
               </button>
             </div>
-            <label for="filterIngredients" class="muted"
-              >Amb aquests ingredients</label
+            <label for="filterIngredients" class="ingredient-label"
+              >Amb ingredients que tens</label
             >
-            <div class="ingredient-search">
-              <input
-                id="filterIngredients"
-                placeholder="Tomàquet, arròs…"
-              /><select
-                id="ingredientMode"
-                aria-label="Coincidència d’ingredients"
-              >
-                <option value="rank">Prioritzar</option>
-                <option value="any">Algun</option>
-                <option value="all">Tots</option>
-              </select>
-            </div>
+            <input
+              id="filterIngredients"
+              class="ingredient-input"
+              placeholder="Ex.: arròs, ou, tomàquet…"
+              aria-describedby="ingredientHelp"
+            />
+            <p class="ingredient-help" id="ingredientHelp">
+              Escriu els ingredients que vulguis, separats per comes. També pots
+              cercar només per ingredients.
+            </p>
           </form>
           <div class="quick">
             <button data-query="pollastre">Pollastre</button
@@ -129,52 +129,41 @@
           </div>
           <span id="resultCount" class="muted"></span>
         </div>
-        <div class="filters">
-          <label
-            >Rebost<select id="match">
-              <option value="all">Qualsevol coincidència</option>
-              <option value="some">Tinc algun ingredient</option>
-              <option value="full">Els tinc tots</option>
-            </select></label
-          ><label
-            >Temps<select id="timeFilter">
-              <option value="all">Qualsevol temps</option>
-              <option value="20">Fins a 20 min</option>
-              <option value="30">Fins a 30 min</option>
-              <option value="60">Fins a 60 min</option>
-            </select></label
-          ><label
-            >Tipus<select id="dietFilter">
-              <option value="all">Tots els plats</option>
-              <option value="vegetarià">Vegetarians</option>
-              <option value="alta proteïna">
-                Proteïna indicada / etiqueta pròpia
-              </option>
-            </select></label
-          ><label
-            >Dificultat<select id="difficultyFilter">
-              <option value="">Qualsevol nivell</option>
-              <option>Fàcil</option>
-              <option>Mitjana</option>
-              <option>Difícil</option>
-            </select></label
-          ><label
-            >Categoria<select id="categoryFilter">
-              <option value="">Totes les categories</option>
-            </select></label
-          ><label
-            >Ordenar<select id="sort">
-              <option value="match">Més coincidències</option>
-              <option value="name">Nom</option>
-              <option value="fast">Més ràpides</option>
-              <option value="easy">Més fàcils</option>
-            </select></label
-          ><button id="resetFilters" class="text-button">Restablir</button>
+        <div
+          id="resultFilters"
+          class="filters hidden"
+          aria-label="Filtres de receptes"
+        >
+          <label id="requireAllOption" class="filter-check hidden"
+            ><input id="requireAll" type="checkbox" /> Amb tots els ingredients
+            indicats</label
+          >
+          <label class="filter-check"
+            ><input id="vegetarianFilter" type="checkbox" /> Només
+            vegetarianes</label
+          >
+          <label id="timeOption" class="time-option hidden"
+            >Màxim
+            <input
+              id="maxMinutes"
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              inputmode="numeric"
+              placeholder="—"
+              aria-label="Temps màxim en minuts"
+            />
+            min <span class="muted">(amb temps indicat)</span></label
+          >
+          <label id="profileFilterOption" class="filter-check hidden"
+            ><input id="applyProfileFilter" type="checkbox" checked /> Aplica
+            les meves preferències</label
+          >
+          <button id="resetFilters" type="button" class="text-button hidden">
+            Netejar filtres
+          </button>
         </div>
-        <p class="filter-note">
-          Els filtres de temps i dificultat només inclouen dades conegudes.
-          Proteïna: mínim 20 g per ració amb dades indicades, o etiqueta pròpia.
-        </p>
         <p id="status" role="status">
           Busca un plat per trobar receptes reals. La cobertura varia segons la
           font.
@@ -403,6 +392,91 @@
       </div>
       <div id="detailContent"></div>
     </dialog>
+    <dialog
+      id="accountDialog"
+      class="modal account-modal"
+      aria-labelledby="accountTitle"
+    >
+      <div class="modal-top">
+        <span class="eyebrow">EL TEU ESPAI COOKAI</span>
+        <form method="dialog">
+          <button type="submit" class="close" aria-label="Tancar el compte">
+            ×
+          </button>
+        </form>
+      </div>
+      <h2 id="accountTitle">Inicia sessió</h2>
+      <p id="accountIntro" class="muted">
+        Entra amb el correu i la contrasenya. Pots continuar usant CookAI com a
+        convidat.
+      </p>
+      <div id="accountModes" class="auth-switch">
+        <button
+          id="loginMode"
+          type="button"
+          class="secondary"
+          aria-pressed="true"
+        >
+          Inicia sessió
+        </button>
+        <button
+          id="signupMode"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+        >
+          Crea un compte
+        </button>
+      </div>
+      <form id="accountForm" class="account-form">
+        <label id="accountEmailField"
+          >Correu electrònic<input
+            id="accountEmail"
+            type="email"
+            autocomplete="username"
+            maxlength="254"
+            required
+        /></label>
+        <label id="accountPasswordField"
+          >Contrasenya<input
+            id="accountPassword"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+        /></label>
+        <label id="accountConfirmField" hidden
+          >Repeteix la contrasenya<input
+            id="accountConfirm"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+            disabled
+        /></label>
+        <button id="accountSubmit" type="submit" class="primary" disabled>
+          Entrar
+        </button>
+      </form>
+      <button id="accountForgot" type="button" class="text-button">
+        Has oblidat la contrasenya?
+      </button>
+      <button id="accountBack" type="button" class="text-button" hidden>
+        Torna a iniciar sessió
+      </button>
+      <div id="accountSession" hidden>
+        <p>Sessió iniciada com a <strong id="accountIdentity"></strong>.</p>
+        <p class="muted">
+          El rebost, la compra i el planificador es guarden en aquest navegador.
+          Encara no se sincronitzen entre dispositius.
+        </p>
+        <button id="accountLogout" type="button" class="secondary">
+          Tanca la sessió
+        </button>
+      </div>
+      <p id="accountStatus" role="status" class="muted"></p>
+    </dialog>
+    <script type="module" src="/account.js"></script>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

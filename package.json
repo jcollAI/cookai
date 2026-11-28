@@ -13,5 +13,8 @@
   "devDependencies": {
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
   }
 }

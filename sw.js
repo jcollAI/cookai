@@ -1,9 +1,10 @@
-const CACHE = "cookai-shell-v3";
+const CACHE = "cookai-shell-v4";
 const SHELL = [
   "/",
   "/index.html",
   "/style.css",
   "/app.js",
+  "/account.js",
   "/lib/ingredients.js",
   "/lib/planning.js",
   "/lib/commerce.js",

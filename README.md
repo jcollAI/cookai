@@ -48,3 +48,23 @@ Canonical, Open Graph, robots i sitemap de les pàgines públiques reals. No es 
 ## Publicació i reversió
 
 La producció ha de continuar a la branca `main` fins que el titular revisi la previsualització i aprovi. Publicar la branca de desenvolupament com a Preview, verificar Playwright, mòbil, offline i integracions; després fusionar el PR. Reversió: tornar al desplegament anterior o revertir el commit, sense eliminar localStorage. Vegeu `docs/VALIDACIO.md`.
+
+## Comptes de CookAI a la previsualització
+
+El flux d’autenticació és correu/contrasenya amb Supabase Auth i PKCE.
+El registre, la confirmació per correu, la recuperació i el manteniment de la sessió
+requereixen un projecte Supabase propi de CookAI. No es fa servir el projecte de Gymvo.
+Abans d’activar-lo:
+
+1. Configura a Vercel (entorn Preview) `COOKAI_SUPABASE_URL` i
+   `COOKAI_SUPABASE_PUBLISHABLE_KEY` amb una clau `sb_publishable_...`.
+   No facis servir una clau secreta o de rol de servei.
+2. Al projecte Supabase, habilita el proveïdor Email i Confirm email. Configura
+   les URL de redirecció exactes `/?auth=confirm` i `/?auth=recovery` en el domini
+   de la previsualització. Configura l’enviament SMTP per poder provar amb usuaris
+   externs a l’equip. Quan es publiqui, afegeix les URL exactes del domini definitiu.
+3. Comprova el registre i la recuperació des del mateix navegador que ha iniciat
+   el flux (PKCE). Si falta configuració, la previsualització continua en mode convidat.
+
+El compte no sincronitza el rebost, la compra, els favorits ni el planificador:
+aquestes dades continuen al navegador i es poden exportar des de Preferències.

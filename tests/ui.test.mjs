@@ -158,3 +158,26 @@ test("existing v3 data is not overwritten by migration; failures do not create r
     w.close();
   }
 });
+
+test("free-form ingredients rank by default and the all-ingredients filter can be reset", async () => {
+  const w = await setup();
+  try {
+    const d = w.document;
+    d.querySelector("#filterIngredients").value = "arròs, tàperes pròpies";
+    submit(w, "#searchForm");
+    await flush();
+    assert.equal(d.querySelectorAll("#results .card").length, 1);
+    assert.ok(
+      !d.querySelector("#requireAllOption").classList.contains("hidden"),
+    );
+    assert.ok(d.querySelector("#timeOption").classList.contains("hidden"));
+    d.querySelector("#requireAll").checked = true;
+    d.querySelector("#requireAll").dispatchEvent(new w.Event("input"));
+    assert.equal(d.querySelectorAll("#results .card").length, 0);
+    d.querySelector("#resetFilters").click();
+    assert.equal(d.querySelectorAll("#results .card").length, 1);
+  } finally {
+    await w.happyDOM.abort();
+    w.close();
+  }
+});
