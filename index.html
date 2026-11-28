@@ -1,12 +1,398 @@
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff8f0"><meta name="description" content="Cerca receptes reals, cuina amb els ingredients de casa i organitza la compra amb CookAI."><title>CookAI — Cuina amb el que tens</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand">Cook<span>AI</span></div><nav aria-label="Navegació"><button data-tab="explore" class="active">Explorar</button><button data-tab="pantry">Despensa</button><button data-tab="saved">Guardades</button><button data-tab="shopping">Compra</button><button data-tab="profile">Perfil</button></nav></header>
-<section class="hero" id="hero"><div class="eyebrow">Cuina millor amb el que tens</div><h1>Què vols <em>cuinar</em> avui?</h1><p>Receptes reals, ingredients de casa i tot el que necessites per cuinar pas a pas.</p><form id="searchForm"><div class="search"><input id="query" aria-label="Plat o recepta" placeholder="Ex.: pollastre, carbonara, lasanya…"><button class="primary">Buscar receptes</button></div><div class="search"><input id="filterIngredients" aria-label="Ingredients de la cerca" placeholder="Ingredients opcionals, separats per comes"><select id="ingredientMode" aria-label="Coincidència d’ingredients"><option value="any">Algun</option><option value="all">Tots</option></select></div></form><div class="quick"><button data-query="pollastre">Pollastre</button><button data-query="pasta">Pasta</button><button data-query="salmon">Salmó</button><button id="suggestHero">Què tinc a casa?</button></div><div class="notice">TheMealDB aporta receptes i instruccions originals, principalment en anglès. Traduïm termes habituals de cerca; la cobertura en català és limitada.</div></section>
-<main class="wrap"><p id="storageNotice" class="notice" role="status"></p>
-<section id="explore" class="section"><div class="section-head"><div><div class="eyebrow">RECEPTES AMB FONT ORIGINAL</div><h2>Explora i cuina</h2></div><span id="resultCount" class="muted"></span></div>
-<div class="filters"><label>Despensa<select id="match"><option value="all">Totes</option><option value="some">Tinc algun ingredient</option><option value="full">Els tinc tots</option></select></label><label>Temps<select id="timeFilter"><option value="all">Qualsevol temps</option><option value="20">Fins a 20 min</option><option value="30">Fins a 30 min</option></select></label><label>Tipus<select id="dietFilter"><option value="all">Tots els tipus</option><option value="vegetarià">Vegetarià</option><option value="alta proteïna">Alta proteïna (etiqueta pròpia)</option></select></label><label>Ordenar<select id="sort"><option value="match">Més coincidències</option><option value="name">Nom</option><option value="fast">Més ràpides</option><option value="easy">Més fàcils</option></select></label></div>
-<p class="muted">Pots anotar temps, dificultat i racions dins de cada recepta. Els filtres de temps només inclouen receptes amb temps anotat.</p><p id="status" role="status">Busca una recepta per començar.</p><div id="results" class="grid"></div><section id="webLinks" class="panel hidden"><h2>Receptes a Internet</h2><p class="muted">Enllaços de Brave. Els filtres de temps, dieta i coincidència no s’apliquen a aquests enllaços: consulta les dades a la font.</p><div id="links"></div></section></section>
-<section id="pantry" class="section hidden"><div class="panel"><h2>La meva despensa</h2><p class="muted">Pots escriure ingredients habituals en català, castellà o anglès.</p><form id="pantryForm" class="form-row"><input id="pantryInput" aria-label="Nou ingredient" placeholder="Ex.: ous, arròs, tomàquet" required><button class="primary">Afegir</button></form><div id="pantryList" class="chips"></div><p><button id="suggest" class="primary">Què puc cuinar amb això?</button></p></div></section>
-<section id="saved" class="section hidden"><h2>Receptes guardades</h2><p id="legacySaved" class="muted"></p><div id="savedGrid" class="grid"></div></section>
-<section id="shopping" class="section hidden"><h2>La meva llista de la compra</h2><p class="muted">Afegeix qualsevol producte, també sense escollir una recepta.</p><form id="shopForm" class="form-row"><input id="shopName" aria-label="Producte" placeholder="Producte" required><input id="shopAmount" aria-label="Quantitat" placeholder="Quantitat o nota"><button class="primary">Afegir</button></form><div id="shopList" class="panel"></div><button id="clearBought" class="secondary">Eliminar comprats</button></section>
-<section id="profile" class="section hidden"><h2>Les meves preferències</h2><form id="profileForm" class="panel"><div class="form-row"><label>Nom<input id="profileName"></label><label>Tipus de cuina<select id="profileDiet"><option value="cap">Cap preferència</option><option value="vegetarià">Vegetariana</option><option value="alta proteïna">Alta proteïna (etiquetes pròpies)</option></select></label><label>Ingredient a evitar<input id="profileAvoid" placeholder="Ex.: ceba"></label></div><p class="muted">La preferència de dieta s’aplica a la cerca. Evitar un ingredient filtra coincidències del seu nom; no és una garantia sobre al·lèrgens.</p><button class="primary">Desar preferències</button><span id="profileStatus" role="status"></span></form></section>
-</main><footer>CookAI · Receptes reals · Les dades es guarden en aquest navegador</footer><div class="timer-bar hidden" id="timerBar" role="status"><span id="timerText"></span><button id="stopTimer" class="secondary">Cancel·lar temporitzador</button></div><dialog class="modal" id="detail"><div class="modal-top"><span></span><button id="closeDetail" class="close" aria-label="Tancar">×</button></div><div id="detailContent"></div></dialog><script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#FAF0E3" />
+    <meta
+      name="description"
+      content="Troba receptes reals, aprofita el rebost i organitza els àpats de la setmana amb CookAI."
+    />
+    <meta
+      property="og:title"
+      content="CookAI · La teva cuina, ben organitzada"
+    />
+    <meta
+      property="og:description"
+      content="Receptes, rebost, planificació i compra en un sol lloc."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://cookai-receptes.vercel.app/" />
+    <link rel="canonical" href="https://cookai-receptes.vercel.app/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>CookAI · La teva cuina, ben organitzada</title>
+  </head>
+  <body>
+    <a href="#main" class="skip">Saltar al contingut</a>
+    <header class="app-header">
+      <a class="brand" href="/" aria-label="CookAI inici"
+        >Cook<span>AI</span><small>LA TEVA CUINA, CADA DIA</small></a
+      >
+      <div class="header-actions">
+        <button id="themeToggle" class="icon-button" aria-label="Canviar tema">
+          ◐</button
+        ><button
+          data-tab="profile"
+          class="icon-button"
+          aria-label="Preferències"
+        >
+          ☷
+        </button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <p class="nav-label">EL TEU ESPAI</p>
+      <nav aria-label="Navegació principal">
+        <button data-tab="explore" class="active">
+          <span aria-hidden="true">⌕</span> Explorar</button
+        ><button data-tab="pantry">
+          <span aria-hidden="true">▤</span> Rebost</button
+        ><button data-tab="planner">
+          <span aria-hidden="true">▦</span> Planificar</button
+        ><button data-tab="saved">
+          <span aria-hidden="true">♡</span> Favorites</button
+        ><button data-tab="shopping">
+          <span aria-hidden="true">✓</span> Compra
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <p>Cuinar. Gaudir.<br />Repetir.</p>
+        <a
+          href="https://lumelvi.com/?utm_source=cookai&amp;utm_medium=app&amp;utm_campaign=ecosystem"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Descobreix Lumelvi ↗</a
+        ><a
+          href="https://gymai-34i.pages.dev/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Liftid · Entrenament ↗</a
+        >
+      </div>
+    </aside>
+    <main id="main" class="wrap">
+      <p id="storageNotice" class="notice" role="status"></p>
+      <section class="hero" id="hero">
+        <div class="hero-copy">
+          <div class="eyebrow">MENYS IMPROVISAR. MÉS GAUDIR.</div>
+          <h1>Avui, què<br /><em>et ve de gust?</em></h1>
+          <p>
+            Una idea per sopar, aprofitar el que tens o deixar la setmana
+            resolta. Comencem a la cuina.
+          </p>
+        </div>
+        <div class="hero-search">
+          <form id="searchForm">
+            <label for="query" class="search-label"
+              >TROBA EL TEU PRÒXIM PLAT</label
+            >
+            <div class="search">
+              <input
+                id="query"
+                placeholder="Ex.: galtes de porc, pasta, pollastre…"
+              /><button class="primary">
+                Buscar <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <label for="filterIngredients" class="muted"
+              >Amb aquests ingredients</label
+            >
+            <div class="ingredient-search">
+              <input
+                id="filterIngredients"
+                placeholder="Tomàquet, arròs…"
+              /><select
+                id="ingredientMode"
+                aria-label="Coincidència d’ingredients"
+              >
+                <option value="rank">Prioritzar</option>
+                <option value="any">Algun</option>
+                <option value="all">Tots</option>
+              </select>
+            </div>
+          </form>
+          <div class="quick">
+            <button data-query="pollastre">Pollastre</button
+            ><button data-query="pasta">Pasta</button
+            ><button data-query="amanida">Amanides</button
+            ><button id="suggestHero">Tinc ingredients →</button>
+          </div>
+        </div>
+      </section>
+      <section id="explore" class="section">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">INSPIRACIÓ AMB FONT ORIGINAL</div>
+            <h2>De la cerca al plat.</h2>
+          </div>
+          <span id="resultCount" class="muted"></span>
+        </div>
+        <div class="filters">
+          <label
+            >Rebost<select id="match">
+              <option value="all">Qualsevol coincidència</option>
+              <option value="some">Tinc algun ingredient</option>
+              <option value="full">Els tinc tots</option>
+            </select></label
+          ><label
+            >Temps<select id="timeFilter">
+              <option value="all">Qualsevol temps</option>
+              <option value="20">Fins a 20 min</option>
+              <option value="30">Fins a 30 min</option>
+              <option value="60">Fins a 60 min</option>
+            </select></label
+          ><label
+            >Tipus<select id="dietFilter">
+              <option value="all">Tots els plats</option>
+              <option value="vegetarià">Vegetarians</option>
+              <option value="alta proteïna">
+                Proteïna indicada / etiqueta pròpia
+              </option>
+            </select></label
+          ><label
+            >Dificultat<select id="difficultyFilter">
+              <option value="">Qualsevol nivell</option>
+              <option>Fàcil</option>
+              <option>Mitjana</option>
+              <option>Difícil</option>
+            </select></label
+          ><label
+            >Categoria<select id="categoryFilter">
+              <option value="">Totes les categories</option>
+            </select></label
+          ><label
+            >Ordenar<select id="sort">
+              <option value="match">Més coincidències</option>
+              <option value="name">Nom</option>
+              <option value="fast">Més ràpides</option>
+              <option value="easy">Més fàcils</option>
+            </select></label
+          ><button id="resetFilters" class="text-button">Restablir</button>
+        </div>
+        <p class="filter-note">
+          Els filtres de temps i dificultat només inclouen dades conegudes.
+          Proteïna: mínim 20 g per ració amb dades indicades, o etiqueta pròpia.
+        </p>
+        <p id="status" role="status">
+          Busca un plat per trobar receptes reals. La cobertura varia segons la
+          font.
+        </p>
+        <div id="results" class="grid"></div>
+        <div id="starter" class="starter">
+          <span class="starter-number">01 /</span>
+          <h3>La bona cuina comença<br />amb una petita idea.</h3>
+          <p>
+            Busca el nom d’un plat o explica’ns quins ingredients tens. Sense
+            receptes de mostra.
+          </p>
+          <button data-tab="pantry" class="secondary">
+            Obrir el meu rebost →
+          </button>
+        </div>
+        <section id="webLinks" class="panel hidden">
+          <div class="eyebrow">AMPLIA LA CERCA</div>
+          <h2>Altres receptes a Internet</h2>
+          <p class="muted">
+            Enllaços amb dades incompletes: els filtres no es poden comprovar.
+            Obre la font per veure ingredients i preparació.
+          </p>
+          <div id="links"></div>
+        </section>
+        <div class="ecosystem-card">
+          <div>
+            <div class="eyebrow">CUINA + MOVIMENT</div>
+            <h3>Un dia actiu també es prepara a la cuina.</h3>
+            <p>
+              Organitza els àpats aquí i registra l’entrenament a Liftid. Les
+              teves dades es mantenen separades.
+            </p>
+          </div>
+          <a
+            class="secondary"
+            href="https://gymai-34i.pages.dev/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Anar a entrenar ↗</a
+          >
+        </div>
+      </section>
+      <section id="pantry" class="section hidden">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">APROFITA EL QUE TENS</div>
+            <h1>El meu rebost</h1>
+          </div>
+          <button id="suggest" class="primary">Què puc cuinar? ↗</button>
+        </div>
+        <p class="muted">
+          Afegeix ingredients en català, castellà o anglès. Les quantitats i
+          dates són opcionals.
+        </p>
+        <form id="pantryForm" class="panel form-row">
+          <input
+            id="pantryInput"
+            aria-label="Nou ingredient"
+            placeholder="Ous, arròs, tomàquet…"
+            required
+          /><button class="primary">Afegir ingredients</button>
+        </form>
+        <div id="pantryList" class="pantry-grid"></div>
+      </section>
+      <section id="planner" class="section hidden">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">UNA MICA D’ORDRE, MOLT DE GUST</div>
+            <h1>La teva setmana</h1>
+          </div>
+          <button id="planShop" class="primary">
+            Crear llista de la compra
+          </button>
+        </div>
+        <div class="week-toolbar">
+          <button id="prevWeek" class="secondary" aria-label="Setmana anterior">
+            ←
+          </button>
+          <h2 id="weekLabel"></h2>
+          <button id="nextWeek" class="secondary" aria-label="Setmana següent">
+            →</button
+          ><button id="thisWeek" class="text-button">Avui</button>
+        </div>
+        <p class="muted">
+          Afegeix receptes des de la seva fitxa. La compra inclou els
+          ingredients que no has marcat al rebost.
+        </p>
+        <p id="planStatus" role="status"></p>
+        <div id="planSummary" class="nutrition-strip"></div>
+        <div id="weekGrid" class="week-grid"></div>
+      </section>
+      <section id="saved" class="section hidden">
+        <div class="eyebrow">PER TORNAR-HI</div>
+        <h1>Les teves favorites</h1>
+        <p id="legacySaved" class="muted"></p>
+        <div id="savedGrid" class="grid"></div>
+      </section>
+      <section id="shopping" class="section hidden">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">TOT EL QUE ET FALTA</div>
+            <h1>La llista de la compra</h1>
+          </div>
+          <button id="copyShopping" class="secondary">Copiar llista</button>
+        </div>
+        <p class="muted">
+          La teva llista, com tu vulguis. Afegeix qualsevol producte o genera-la
+          des del planificador.
+        </p>
+        <form id="shopForm" class="panel form-row">
+          <input
+            id="shopName"
+            aria-label="Producte"
+            placeholder="Què necessites?"
+            required
+          /><input
+            id="shopAmount"
+            aria-label="Quantitat"
+            placeholder="Quantitat o nota"
+          /><button class="primary">Afegir</button>
+        </form>
+        <div id="shopList" class="panel"></div>
+        <button id="clearBought" class="text-button">
+          Eliminar els comprats
+        </button>
+      </section>
+      <section id="profile" class="section hidden">
+        <div class="eyebrow">AL TEU GUST</div>
+        <h1>Preferències i dades</h1>
+        <form id="profileForm" class="panel">
+          <h2>La teva cuina</h2>
+          <div class="form-row">
+            <label>Nom<input id="profileName" maxlength="80" /></label
+            ><label
+              >Preferència<select id="profileDiet">
+                <option value="cap">Sense preferència</option>
+                <option value="vegetarià">Vegetariana</option>
+                <option value="alta proteïna">
+                  Proteïna indicada / etiqueta pròpia
+                </option>
+              </select></label
+            ><label
+              >Ingredient a evitar<input
+                id="profileAvoid"
+                placeholder="Ex.: ceba"
+                maxlength="120"
+            /></label>
+          </div>
+          <p class="muted">
+            El filtre d’ingredients no és una garantia sobre al·lèrgens.
+            Comprova sempre la font i les etiquetes dels productes.
+          </p>
+          <button class="primary">Desar preferències</button
+          ><span id="profileStatus" role="status"></span>
+        </form>
+        <div class="panel">
+          <h2>Les teves dades viatgen amb tu</h2>
+          <p>
+            Rebost, favorites, compra i planificació es desen només en aquest
+            navegador. Exporta una còpia abans de canviar de dispositiu o
+            domini.
+          </p>
+          <div class="toolbar">
+            <button id="exportData" class="secondary">Exportar còpia</button
+            ><label class="secondary file-label"
+              >Importar còpia<input
+                id="importData"
+                type="file"
+                accept="application/json,.json" /></label
+            ><button id="installApp" class="secondary hidden">
+              Instal·lar CookAI
+            </button>
+          </div>
+          <p id="backupStatus" role="status"></p>
+        </div>
+        <div class="panel">
+          <h2>Privacitat, fonts i integracions</h2>
+          <p>
+            Les cerques s’envien al servidor i a les fonts de receptes. Les
+            consultes a Lumelvi només demanen el catàleg de cuina; no hi enviem
+            el rebost, la nutrició ni la planificació. Sense analítica no
+            essencial ni comptes compartits.
+          </p>
+          <p>
+            Les receptes mostren la font original. Les fotografies de TheMealDB
+            provenen de la seva API; els resultats web sense llicència
+            confirmada no carreguen fotografies. Les dades nutricionals manuals
+            s’identifiquen com a estimacions.
+          </p>
+          <a href="/privacitat.html">Política de privacitat i fonts ↗</a>
+        </div>
+      </section>
+      <footer>
+        CookAI · Cuina al teu ritme.<span
+          ><a href="/privacitat.html">Privacitat i fonts</a> ·
+          <a
+            href="https://lumelvi.com/?utm_source=cookai&amp;utm_medium=app&amp;utm_campaign=footer"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Lumelvi ↗</a
+          ></span
+        >
+      </footer>
+    </main>
+    <div class="timer-bar hidden" id="timerBar" role="status">
+      <span id="timerText"></span
+      ><button id="stopTimer" class="secondary">
+        Cancel·lar temporitzador
+      </button>
+    </div>
+    <dialog class="modal" id="detail">
+      <div class="modal-top">
+        <span class="eyebrow">A LA CUINA</span
+        ><button id="closeDetail" class="close" aria-label="Tancar">×</button>
+      </div>
+      <div id="detailContent"></div>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
