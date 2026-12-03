@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {searchStructured} from '../api/search.js';
-import {searchIngredientTerms} from '../lib/recipe-search.js';
+import {searchStructured,wikibooksSearch} from '../api/search.js';
+import {exactMealCategory,searchIngredientTerms} from '../lib/recipe-search.js';
 
 const meal=(id,name,ingredients)=>({idMeal:id,strMeal:name,...Object.fromEntries(ingredients.map((x,i)=>['strIngredient'+(i+1),x]))});
 const rice=meal('1','Rice',['Rice']);
@@ -12,9 +12,10 @@ const fixture={
   'filter.php?i=chicken':[chicken],
   'lookup.php?i=1':[rice],'lookup.php?i=2':[stew],'lookup.php?i=3':[chicken],
   'search.php?s=chicken':[chicken,stew],
+  'filter.php?c=Chicken':[chicken,stew],
 };
 const getMeals=async path=>{assert(path in fixture,path);return fixture[path];};
-test('name-only search ignores absent ingredient lookups',async()=>{
+test('name-only search does not require an ingredient',async()=>{
   const results=await searchStructured('pollastre',[],'all',getMeals);
   assert.deepEqual(results.recipes.map(x=>x.id),['3','2']);
 });
@@ -37,4 +38,59 @@ test('if an ingredient lookup fails, valid partial results are marked incomplete
   });
   assert.equal(result.incomplete,true);
   assert.deepEqual(result.recipes.map(x=>x.id),['2']);
+});
+test('only an exact known category expands results, with no duplicate detail calls',async()=>{
+  const one={...meal('10','Pasta with basil',['Tomato']),strCategory:'Pasta',strSource:'https://example.com/pasta'};
+  const two={...meal('11','Noodles with cheese',['Cheese']),strCategory:'Pasta'};
+  const unrelated={...meal('12','Rice dessert',['Sugar']),strCategory:'Dessert'};
+  const calls=[];
+  const data={
+    'search.php?s=pasta':[one],
+    'filter.php?c=Pasta':[{idMeal:10},{idMeal:11},{idMeal:'11'},{idMeal:'12'},{idMeal:'invalid'}],
+    'lookup.php?i=11':[two],
+    'lookup.php?i=12':[unrelated],
+  };
+  const lookup=async x=>{calls.push(x);assert(x in data);return data[x];};
+  const found=await searchStructured('pasta',[],'any',lookup);
+  assert.deepEqual(found.recipes.map(x=>x.id),['10','11']);
+  assert.equal(found.recipes[0].source,'https://example.com/pasta');
+  assert.equal(found.recipes[1].source,'https://www.themealdb.com/meal/11');
+  assert.deepEqual(calls,['search.php?s=pasta','filter.php?c=Pasta','lookup.php?i=11','lookup.php?i=12']);
+  const matched=await searchStructured('pasta',['formatge'],'all',lookup);
+  assert.deepEqual(matched.recipes.map(x=>x.id),['11']);
+  assert.equal(exactMealCategory('Pasta amb pollastre'),undefined);
+  assert.equal(exactMealCategory('VEGETARIÀ'),'Vegetarian');
+});
+test('category expansion is bounded and returns honest partial results',async()=>{
+  const calls=[];
+  const results=await searchStructured('postres',[],'any',async param=>{
+    calls.push(param);
+    if(param.startsWith('search.php'))return [];
+    if(param==='filter.php?c=Dessert')return Array.from({length:50},(_,i)=>({idMeal:String(i+100)}));
+    const id=param.split('=').at(-1);
+    if(id==='102')throw Error('short outage');
+    return [{...meal(id,'Sweet '+id,[]),strCategory:'Dessert'}];
+  });
+  assert.equal(calls.filter(x=>x.startsWith('lookup.php')).length,24);
+  assert.equal(results.recipes.length,23);
+  assert(results.incomplete);
+});
+test('keyless links show real sources, without admitting catalog pages or transcribing recipes',async()=>{
+  const requests=[];
+  const result=await wikibooksSearch('', ['arròs','pollastre'], async request=>{
+    const url=new URL(request);requests.push(url);
+    const ca=url.hostname==='ca.wikibooks.org';
+    const prefix=ca?'Llibre de cuina/Receptes/':'Artes culinarias/Recetas/';
+    return new Response(JSON.stringify({query:{search:[
+      {title:prefix+(ca?'Arròs de peix':'Paella tradicional'),snippet:'do not copy'},
+      {title:prefix+'P'},{title:prefix+'Índex/Altres'},{title:'Unrelated page'},
+    ]}}));
+  });
+  assert.equal(requests.length,2);
+  assert.match(requests[0].searchParams.get('srsearch'),/"arròs" OR "pollastre".*prefix:/);
+  assert.match(requests[1].searchParams.get('srsearch'),/"arroz" OR "pollo".*prefix:/);
+  assert.deepEqual(result.links.map(x=>x.source),['Viquillibres','Wikilibros']);
+  assert.match(result.links[0].url,/^https:\/\/ca.wikibooks.org\/wiki\/Llibre_de_cuina\/Receptes\//);
+  assert.deepEqual(result.links.map(x=>x.description),['','']);
+  assert.equal(result.incomplete,false);
 });

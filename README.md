@@ -20,6 +20,9 @@ Les instruccions originals es divideixen per paràgrafs per al mode de cuina; no
 
 TheMealDB té cobertura limitada, principalment en anglès. Les consultes per ingredients utilitzen fins a sis ingredients per recuperar un màxim de 24 candidats; la coincidència es calcula amb la llista completa. No és una cerca exhaustiva. Les equivalències són literals, no un detector semàntic.
 
+## Fonts de receptes
+Quan la cerca és exactament una categoria coneguda (per exemple pasta, pollastre o postres), CookAI combina els noms de TheMealDB amb candidats de la categoria, recupera els detalls originals i comprova els ingredients seleccionats. Les cerques més concretes no s’expandeixen a una categoria. Els enllaços de Viquillibres i Wikilibros es consulten per separat, sense clau, i apunten a la font; no s’importen instruccions ni se’ls apliquen filtres estructurats.
+
 ## Brave
 Configura `BRAVE_API_KEY` com a variable privada/Secret a Vercel, en Production (i Preview si cal), i torna a desplegar. No la posis al frontend ni al repositori. Brave aporta enllaços web, no ingredients estructurats; els filtres locals no s'apliquen a aquests enllaços. La UI diferencia absència de configuració, error i límit de consultes. TheMealDB funciona sense Brave.
 
