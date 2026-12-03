@@ -1,12 +1,94 @@
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff8f0"><meta name="description" content="Cerca receptes reals, cuina amb els ingredients de casa i organitza la compra amb CookAI."><title>CookAI — Cuina amb el que tens</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="brand">Cook<span>AI</span></div><nav aria-label="Navegació"><button data-tab="explore" class="active">Explorar</button><button data-tab="pantry">Despensa</button><button data-tab="saved">Guardades</button><button data-tab="shopping">Compra</button><button data-tab="profile">Perfil</button></nav></header>
-<section class="hero" id="hero"><div class="eyebrow">Cuina millor amb el que tens</div><h1>Què vols <em>cuinar</em> avui?</h1><p>Receptes reals, ingredients de casa i tot el que necessites per cuinar pas a pas.</p><form id="searchForm"><div class="search"><input id="query" aria-label="Plat o recepta" placeholder="Ex.: pollastre, carbonara, lasanya…"><button class="primary">Buscar receptes</button></div><div class="search"><input id="filterIngredients" aria-label="Ingredients de la cerca" placeholder="Ingredients opcionals, separats per comes"><select id="ingredientMode" aria-label="Coincidència d’ingredients"><option value="any">Algun</option><option value="all">Tots</option></select></div></form><div class="quick"><button data-query="pollastre">Pollastre</button><button data-query="pasta">Pasta</button><button data-query="salmon">Salmó</button><button id="suggestHero">Què tinc a casa?</button></div><div class="notice">TheMealDB aporta receptes i instruccions originals, principalment en anglès. Traduïm termes habituals de cerca; la cobertura en català és limitada.</div></section>
-<main class="wrap"><p id="storageNotice" class="notice" role="status"></p>
-<section id="explore" class="section"><div class="section-head"><div><div class="eyebrow">RECEPTES AMB FONT ORIGINAL</div><h2>Explora i cuina</h2></div><span id="resultCount" class="muted"></span></div>
-<div class="filters"><label>Despensa<select id="match"><option value="all">Totes</option><option value="some">Tinc algun ingredient</option><option value="full">Els tinc tots</option></select></label><label>Temps<select id="timeFilter"><option value="all">Qualsevol temps</option><option value="20">Fins a 20 min</option><option value="30">Fins a 30 min</option></select></label><label>Tipus<select id="dietFilter"><option value="all">Tots els tipus</option><option value="vegetarià">Vegetarià</option><option value="alta proteïna">Alta proteïna (etiqueta pròpia)</option></select></label><label>Ordenar<select id="sort"><option value="match">Més coincidències</option><option value="name">Nom</option><option value="fast">Més ràpides</option><option value="easy">Més fàcils</option></select></label></div>
-<p class="muted">Pots anotar temps, dificultat i racions dins de cada recepta. Els filtres de temps només inclouen receptes amb temps anotat.</p><p id="status" role="status">Busca una recepta per començar.</p><div id="results" class="grid"></div><section id="webLinks" class="panel hidden"><h2>Receptes a Internet</h2><p class="muted">Enllaços de Brave. Els filtres de temps, dieta i coincidència no s’apliquen a aquests enllaços: consulta les dades a la font.</p><div id="links"></div></section></section>
-<section id="pantry" class="section hidden"><div class="panel"><h2>La meva despensa</h2><p class="muted">Pots escriure ingredients habituals en català, castellà o anglès.</p><form id="pantryForm" class="form-row"><input id="pantryInput" aria-label="Nou ingredient" placeholder="Ex.: ous, arròs, tomàquet" required><button class="primary">Afegir</button></form><div id="pantryList" class="chips"></div><p><button id="suggest" class="primary">Què puc cuinar amb això?</button></p></div></section>
-<section id="saved" class="section hidden"><h2>Receptes guardades</h2><p id="legacySaved" class="muted"></p><div id="savedGrid" class="grid"></div></section>
-<section id="shopping" class="section hidden"><h2>La meva llista de la compra</h2><p class="muted">Afegeix qualsevol producte, també sense escollir una recepta.</p><form id="shopForm" class="form-row"><input id="shopName" aria-label="Producte" placeholder="Producte" required><input id="shopAmount" aria-label="Quantitat" placeholder="Quantitat o nota"><button class="primary">Afegir</button></form><div id="shopList" class="panel"></div><button id="clearBought" class="secondary">Eliminar comprats</button></section>
-<section id="profile" class="section hidden"><h2>Les meves preferències</h2><form id="profileForm" class="panel"><div class="form-row"><label>Nom<input id="profileName"></label><label>Tipus de cuina<select id="profileDiet"><option value="cap">Cap preferència</option><option value="vegetarià">Vegetariana</option><option value="alta proteïna">Alta proteïna (etiquetes pròpies)</option></select></label><label>Ingredient a evitar<input id="profileAvoid" placeholder="Ex.: ceba"></label></div><p class="muted">La preferència de dieta s’aplica a la cerca. Evitar un ingredient filtra coincidències del seu nom; no és una garantia sobre al·lèrgens.</p><button class="primary">Desar preferències</button><span id="profileStatus" role="status"></span></form></section>
-</main><footer>CookAI · Receptes reals · Les dades es guarden en aquest navegador</footer><div class="timer-bar hidden" id="timerBar" role="status"><span id="timerText"></span><button id="stopTimer" class="secondary">Cancel·lar temporitzador</button></div><dialog class="modal" id="detail"><div class="modal-top"><span></span><button id="closeDetail" class="close" aria-label="Tancar">×</button></div><div id="detailContent"></div></dialog><script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="description" content="Cerca receptes reals, cuina amb els ingredients de casa i organitza la compra amb CookAI.">
+  <title>CookAI · Cuina amb el que tens</title>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Salta al contingut</a>
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <button class="brand" data-tab="explore" aria-label="CookAI, inici"><img src="/assets/mark.svg" width="40" height="40" alt=""><span>Cook<span>AI</span></span></button>
+      <nav aria-label="Navegació principal">
+        <button data-tab="explore" class="active" aria-current="page">Explorar</button>
+        <button data-tab="pantry">Rebost</button>
+        <button data-tab="saved">Guardades</button>
+        <button data-tab="shopping">Compra</button>
+        <button data-tab="profile">Perfil</button>
+      </nav>
+    </div>
+  </header>
+  <section class="hero wrap" id="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <span class="eyebrow hero-label"><span aria-hidden="true"></span> Del rebost al plat</span>
+      <h1 id="hero-title">Què vols <em>cuinar</em> avui?</h1>
+      <p class="hero-intro">Troba receptes reals a partir d’un plat o dels ingredients que ja tens a casa.</p>
+      <form id="searchForm" class="search-form">
+        <label class="sr-only" for="query">Plat o recepta</label>
+        <div class="search search-main">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="query" type="search" placeholder="Ex.: pollastre, carbonara, lasanya…" autocomplete="off">
+          <button type="submit" class="primary">Cerca receptes <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="search-extra">
+          <div class="search-extra-input"><label for="filterIngredients">Ingredients <span>opcionals</span></label><input id="filterIngredients" placeholder="Ex.: tomàquet, arròs" autocomplete="off"></div>
+          <div><label for="ingredientMode">Coincidència</label><select id="ingredientMode"><option value="any">Algun</option><option value="all">Tots</option></select></div>
+        </div>
+      </form>
+      <div class="quick" aria-label="Suggeriments de cerca"><span>Prova:</span><button type="button" data-query="pollastre">Pollastre</button><button type="button" data-query="pasta">Pasta</button><button type="button" data-query="salmon">Salmó</button><button type="button" id="suggestHero">Amb el que tinc</button></div>
+    </div>
+    <div class="hero-art">
+      <img src="/assets/hero-kitchen.svg" width="640" height="580" alt="">
+      <div class="hero-art-caption"><span>LA CUINA DE CADA DIA</span><strong>Idees per fer amb el que tens.</strong></div>
+    </div>
+  </section>
+  <main class="wrap" id="main">
+    <p id="storageNotice" class="notice" role="status"></p>
+    <section id="explore" class="section" aria-labelledby="resultsHeading">
+      <div class="section-head"><div><p class="eyebrow">Cuina a la teva manera</p><h2 id="resultsHeading" tabindex="-1">Explora receptes</h2></div><span id="resultCount" class="result-count"></span></div>
+      <div class="filter-panel">
+        <div class="filter-intro"><strong>Filtres</strong><span>Afina els resultats</span></div>
+        <div class="filters">
+          <div><label for="match">Rebost</label><select id="match"><option value="all">Totes</option><option value="some">Tinc algun ingredient</option><option value="full">Els tinc tots</option></select></div>
+          <div><label for="timeFilter">Temps</label><select id="timeFilter"><option value="all">Sense límit</option><option value="20">Fins a 20 min</option><option value="30">Fins a 30 min</option></select></div>
+          <div><label for="dietFilter">Tipus</label><select id="dietFilter"><option value="all">Tots els tipus</option><option value="vegetarià">Vegetarià</option><option value="alta proteïna">Alta proteïna (etiqueta pròpia)</option></select></div>
+          <div><label for="sort">Ordena per</label><select id="sort"><option value="match">Coincidències</option><option value="name">Nom</option><option value="fast">Més ràpides</option><option value="easy">Més fàcils</option></select></div>
+        </div>
+      </div>
+      <p class="filter-help muted">El filtre de temps només inclou receptes amb minuts anotats. Pots afegir-hi el temps, la dificultat i les racions des de cada recepta.</p>
+      <div class="search-state" id="searchState" data-state="idle">
+        <span class="state-icon" aria-hidden="true"></span>
+        <div><p id="statusTitle">Comença pel que tens a mà</p><p id="status" role="status">Escriu el nom d’un plat o els ingredients que vols aprofitar.</p></div>
+        <button type="button" class="secondary" id="searchAction">Ves a la cerca</button>
+      </div>
+      <div id="results" class="grid" aria-busy="false"></div>
+      <section id="webLinks" class="panel hidden"><p class="eyebrow">Fora de CookAI</p><h2>Receptes a Internet</h2><p class="muted">Enllaços de Brave. Els filtres de temps, dieta i coincidència no s’apliquen a aquests enllaços: consulta les dades a la font.</p><div id="links"></div></section>
+      <p class="notice source-note"><strong>Fonts de les receptes:</strong> TheMealDB ofereix receptes originals, principalment en anglès. CookAI tradueix termes habituals de cerca, però la cobertura en català és limitada.</p>
+    </section>
+    <section id="pantry" class="section hidden" aria-labelledby="pantryHeading">
+      <div class="section-head"><div><p class="eyebrow">Ingredients de casa</p><h2 id="pantryHeading" tabindex="-1">El meu rebost</h2></div></div>
+      <div class="panel"><p class="muted">Afegeix ingredients en català, castellà o anglès. Els tindrem en compte quan cerquis receptes.</p><form id="pantryForm" class="form-row"><input id="pantryInput" aria-label="Nou ingredient" placeholder="Ex.: ous, arròs, tomàquet" required><button class="primary">Afegeix</button></form><div id="pantryList" class="chips"></div><p><button id="suggest" class="primary">Què puc cuinar amb això?</button></p></div>
+    </section>
+    <section id="saved" class="section hidden" aria-labelledby="savedHeading">
+      <div class="section-head"><div><p class="eyebrow">Torna-hi quan vulguis</p><h2 id="savedHeading" tabindex="-1">Receptes guardades</h2></div></div><p id="legacySaved" class="muted"></p><div id="savedGrid" class="grid"></div>
+    </section>
+    <section id="shopping" class="section hidden" aria-labelledby="shoppingHeading">
+      <div class="section-head"><div><p class="eyebrow">Organitza’t abans de sortir</p><h2 id="shoppingHeading" tabindex="-1">La llista de la compra</h2></div></div>
+      <p class="muted">Afegeix qualsevol producte, també sense escollir una recepta.</p><form id="shopForm" class="form-row"><input id="shopName" aria-label="Producte" placeholder="Producte" required><input id="shopAmount" aria-label="Quantitat" placeholder="Quantitat o nota"><button class="primary">Afegeix</button></form><div id="shopList" class="panel"></div><button id="clearBought" type="button" class="secondary">Elimina els comprats</button>
+    </section>
+    <section id="profile" class="section hidden" aria-labelledby="profileHeading">
+      <div class="section-head"><div><p class="eyebrow">A la teva mida</p><h2 id="profileHeading" tabindex="-1">Les meves preferències</h2></div></div>
+      <form id="profileForm" class="panel"><div class="form-row"><label>Nom<input id="profileName" autocomplete="given-name"></label><label>Tipus de cuina<select id="profileDiet"><option value="cap">Cap preferència</option><option value="vegetarià">Vegetariana</option><option value="alta proteïna">Alta proteïna (etiquetes pròpies)</option></select></label><label>Ingredient a evitar<input id="profileAvoid" placeholder="Ex.: ceba"></label></div><p class="muted">La preferència de dieta s’aplica a la cerca. Evitar un ingredient filtra coincidències del seu nom; no és una garantia sobre al·lèrgens.</p><button class="primary">Desa les preferències</button><span id="profileStatus" role="status"></span></form>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner"><span><strong>CookAI</strong> · Receptes reals</span><span>Les dades es guarden en aquest navegador.</span></div></footer>
+  <div class="timer-bar hidden" id="timerBar" role="status"><span id="timerText"></span><button id="stopTimer" type="button" class="secondary">Cancel·la el temporitzador</button></div>
+  <dialog class="modal" id="detail" aria-label="Detalls de la recepta"><div class="modal-top"><span></span><button id="closeDetail" type="button" class="close" aria-label="Tanca">×</button></div><div id="detailContent"></div></dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
