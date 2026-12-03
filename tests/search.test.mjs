@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {searchStructured,wikibooksSearch} from '../api/search.js';
-import {exactMealCategory,searchIngredientTerms} from '../lib/recipe-search.js';
+import {searchStructured,wikibooksSearch,webSearch,decodeLinkCursor,encodeLinkCursor} from '../api/search.js';
+import {exactMealCategory,searchIngredientTerms,uniqueRecipeLinks} from '../lib/recipe-search.js';
 
 const meal=(id,name,ingredients)=>({idMeal:id,strMeal:name,...Object.fromEntries(ingredients.map((x,i)=>['strIngredient'+(i+1),x]))});
 const rice=meal('1','Rice',['Rice']);
@@ -71,8 +71,9 @@ test('category expansion is bounded and returns honest partial results',async()=
     if(id==='102')throw Error('short outage');
     return [{...meal(id,'Sweet '+id,[]),strCategory:'Dessert'}];
   });
-  assert.equal(calls.filter(x=>x.startsWith('lookup.php')).length,24);
-  assert.equal(results.recipes.length,23);
+  assert.equal(calls.filter(x=>x.startsWith('lookup.php')).length,16);
+  assert.equal(results.recipes.length,15);
+  assert.equal(results.next,16);
   assert(results.incomplete);
 });
 test('keyless links show real sources, without admitting catalog pages or transcribing recipes',async()=>{
@@ -93,4 +94,50 @@ test('keyless links show real sources, without admitting catalog pages or transc
   assert.match(result.links[0].url,/^https:\/\/ca.wikibooks.org\/wiki\/Llibre_de_cuina\/Receptes\//);
   assert.deepEqual(result.links.map(x=>x.description),['','']);
   assert.equal(result.incomplete,false);
+});
+test('TheMealDB advances by real candidates, even when ingredient filtering shrinks a page',async()=>{
+  const details=Array.from({length:35},(_,i)=>({...meal(String(100+i),'Pasta '+i,i%2?['Cheese','Tomato']:['Tomato']),strCategory:'Pasta'}));
+  const lookup=async param=>{
+    if(param==='search.php?s=pasta')return [details[0],details[0]];
+    if(param==='filter.php?c=Pasta')return details.map(x=>({idMeal:x.idMeal}));
+    return details.filter(x=>x.idMeal===param.split('=').at(-1));
+  };
+  const page=await searchStructured('pasta',['formatge','tomàquet'],'all',lookup);
+  const two=await searchStructured('pasta',['formatge','tomàquet'],'all',lookup,page.next);
+  const three=await searchStructured('pasta',['formatge','tomàquet'],'all',lookup,two.next);
+  assert.deepEqual([page.next,two.next,three.next],[16,32,null]);
+  assert.deepEqual([...page.recipes,...two.recipes,...three.recipes].map(x=>x.id),details.filter((_,i)=>i%2).map(x=>x.idMeal));
+});
+test('Wikimedia continuation is per language and skips exhausted sources',async()=>{
+  const calls=[];
+  const fetcher=async request=>{
+    const url=new URL(request);const offset=url.searchParams.get('sroffset');
+    const es=url.hostname==='es.wikibooks.org';calls.push([es,offset,url.searchParams.get('continue')]);
+    const title=(es?'Artes culinarias/Recetas/':'Llibre de cuina/Receptes/')+(offset?'Arròs segon':'Arròs primer');
+    return new Response(JSON.stringify({query:{search:[{title}]},...(!es&&!offset?{continue:{sroffset:10,continue:'-||'}}:{})}));
+  };
+  const first=await wikibooksSearch('', ['arròs'],fetcher);
+  assert.deepEqual(first.next,{ca0:{sroffset:10,continue:'-||'}});
+  const cursor=decodeLinkCursor(encodeLinkCursor(first.next,null));
+  const second=await wikibooksSearch('', ['arròs'],fetcher,cursor.wiki);
+  assert.deepEqual(calls,[[false,null,null],[true,null,null],[false,'10','-||']]);
+  assert.equal(second.links[0].title,'Arròs segon');assert.deepEqual(second.next,{});
+  assert.equal(decodeLinkCursor(Buffer.from(JSON.stringify({wiki:{ca0:{sroffset:-5,continue:'-||'}},brave:null})).toString('base64url')),null);
+});
+test('Brave only exposes a documented next page when requested and available',async()=>{
+  const offsets=[];
+  const fetcher=async request=>{offsets.push(new URL(request).searchParams.get('offset'));
+    return new Response(JSON.stringify({query:{more_results_available:true},web:{results:[{title:'Real article',url:'https://example.test/recipe'}]}}));};
+  assert.equal((await webSearch('pasta',[],8,fetcher,'fixture key')).next,9);
+  assert.equal((await webSearch('pasta',[],9,fetcher,'fixture key')).next,null);
+  assert.equal((await webSearch('pasta',[],0,fetcher,'')).next,null);
+  assert.deepEqual(offsets,['8','9']);
+});
+test('duplicate recipe URLs ignore tracking and fragments, not useful parameters',()=>{
+  const rows=[
+    {url:'https://www.example.test/pasta/?servings=2&utm_source=search#step1'},
+    {url:'http://example.test/pasta?gclid=discard&servings=2'},
+    {url:'https://example.test/pasta?servings=4'},
+  ];
+  assert.deepEqual(uniqueRecipeLinks(rows),[rows[0],rows[2]]);
 });

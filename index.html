@@ -82,7 +82,8 @@
         <button type="button" class="secondary" id="searchAction">Ves a la cerca</button>
       </div>
       <div id="results" class="grid" aria-busy="false"></div>
-      <section id="webLinks" class="panel hidden"><p class="eyebrow">Fora de CookAI</p><h2>Receptes a Internet</h2><p class="muted">Receptes originals de Viquillibres, Wikilibros i, si està activat, altres webs trobades amb Brave. Els filtres de CookAI no s’apliquen a aquests enllaços: comprova els ingredients i les instruccions a la font.</p><div id="links"></div></section>
+      <div class="result-paging"><button type="button" class="secondary" id="more-recipes" aria-controls="results" hidden>Carrega més receptes</button><p class="muted" id="more-recipes-status" role="status" tabindex="-1"></p></div>
+      <section id="webLinks" class="panel hidden"><p class="eyebrow">Fora de CookAI</p><h2>Receptes a Internet</h2><p class="muted">Receptes originals de Viquillibres, Wikilibros i, si està activat, altres webs trobades amb Brave. Els filtres de CookAI no s’apliquen a aquests enllaços: comprova els ingredients i les instruccions a la font.</p><div id="links" aria-busy="false"></div><div class="result-paging"><button type="button" class="secondary" id="more-links" aria-controls="links" hidden>Carrega més enllaços</button><p class="muted" id="more-links-status" role="status" tabindex="-1"></p></div></section>
       <p class="notice source-note"><strong>Fonts de les receptes:</strong> TheMealDB ofereix receptes originals, principalment en anglès. CookAI tradueix termes habituals de cerca, però la cobertura en català és limitada.</p>
     </section>
     <section id="pantry" class="section hidden" aria-labelledby="pantryHeading">

@@ -1,11 +1,12 @@
 import {norm,canonical,score,scaleAmount} from './lib/ingredients.js';
-import {ingredientCount, searchIngredientTerms, maxSearchIngredients} from './lib/recipe-search.js';
+import {ingredientCount, searchIngredientTerms, maxSearchIngredients, uniqueRecipeLinks} from './lib/recipe-search.js';
 const $=s=>document.querySelector(s),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem('cookai3_'+key,JSON.stringify(value));return true}catch{$('#storageNotice').textContent='No s’han pogut desar les dades. Revisa l’espai o els permisos del navegador.';return false}};
 // Never overwrite or remove the old keys. Import the two previous formats once.
 function migrate(){if(read('cookai3_migrated',false))return;const pantry=[...read('cookai2_pantry',[]),...read('cookai_real_pantry',[])].filter(x=>typeof x==='string');const shopping=[...read('cookai2_shopping',[]),...read('cookai_real_shopping',[])].filter(x=>x&&typeof x.name==='string');const uniqueShop=[...new Map(shopping.map(x=>[JSON.stringify([norm(x.name),x.amount||'',!!x.bought]),x])).values()];const ok=[save('pantry',[...new Map(pantry.map(x=>[canonical(x),x])).values()]),save('shopping',uniqueShop),save('profile',read('cookai2_profile',{name:'',diet:'cap',avoid:''})),save('legacySaved',read('cookai2_saved',[]))].every(Boolean);if(ok)save('migrated',true);}
 migrate();let pantry=read('cookai3_pantry',[]),shopping=read('cookai3_shopping',[]),profile=read('cookai3_profile',{name:'',diet:'cap',avoid:''}),saved=read('cookai3_saved',[]),metadata=read('cookai3_metadata',{}),recipes=[],links=[],lastIngredients=[],requestId=0,controller,activeRecipe=null,factor=1,timerEnd=read('cookai3_timerEnd',0);
+let searchContext=null,nextRecipes=null,nextLinks=null,loadingMore={recipes:false,links:false};
 const allRecipes=()=>[...new Map([...saved,...recipes].map(r=>[r.id,r])).values()];
 function tab(id,moveFocus=false){
   for(const s of ['explore','pantry','saved','shopping','profile'])$('#'+s).classList.toggle('hidden',s!==id);
@@ -49,8 +50,74 @@ function card(r){
     </div>
   </article>`;
 }
-function render(){let list=recipes.filter(r=>{const s=score(r,pantry),m=meta(r),match=$('#match').value,time=$('#timeFilter').value,diet=$('#dietFilter').value;if(match==='some'&&!s.have.length||match==='full'&&s.missing.length)return false;if(time!=='all'&&(!m.minutes||m.minutes>Number(time)))return false;if(diet==='vegetarià'&&!vegetarian(r)||diet==='alta proteïna'&&!m.highProtein)return false;if(profile.avoid&&r.ingredients.some(i=>canonical(i.name)===canonical(profile.avoid)))return false;return true;});const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='fast'?(meta(a).minutes||Infinity)-(meta(b).minutes||Infinity):sort==='easy'?(['Fàcil','Mitjana','Difícil'].indexOf(meta(a).difficulty)+1||99)-(['Fàcil','Mitjana','Difícil'].indexOf(meta(b).difficulty)+1||99):ingredientCount(b,lastIngredients)-ingredientCount(a,lastIngredients)||score(b,pantry).ratio-score(a,pantry).ratio);$('#resultCount').textContent=recipes.length?`${list.length} de ${recipes.length} receptes`:'';$('#results').innerHTML=list.map(card).join('')||(recipes.length?'<div class="empty">Cap recepta coincideix amb aquests filtres. Prova de canviar-ne algun.</div>':'');$('#links').innerHTML=links.map(x=>`<p><a class="source" href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${safe(x.title)} ↗</a><br><span class="muted">${safe(x.source||'Font externa')}${x.description?' · '+safe(x.description):''}</span></p>`).join('');$('#webLinks').classList.toggle('hidden',!links.length);renderSaved();}
+function render(){let list=recipes.filter(r=>{const s=score(r,pantry),m=meta(r),match=$('#match').value,time=$('#timeFilter').value,diet=$('#dietFilter').value;if(match==='some'&&!s.have.length||match==='full'&&s.missing.length)return false;if(time!=='all'&&(!m.minutes||m.minutes>Number(time)))return false;if(diet==='vegetarià'&&!vegetarian(r)||diet==='alta proteïna'&&!m.highProtein)return false;if(profile.avoid&&r.ingredients.some(i=>canonical(i.name)===canonical(profile.avoid)))return false;return true;});const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='fast'?(meta(a).minutes||Infinity)-(meta(b).minutes||Infinity):sort==='easy'?(['Fàcil','Mitjana','Difícil'].indexOf(meta(a).difficulty)+1||99)-(['Fàcil','Mitjana','Difícil'].indexOf(meta(b).difficulty)+1||99):ingredientCount(b,lastIngredients)-ingredientCount(a,lastIngredients)||score(b,pantry).ratio-score(a,pantry).ratio);$('#resultCount').textContent=recipes.length?`${list.length} de ${recipes.length} carregades`:'';$('#results').innerHTML=list.map(card).join('')||(recipes.length?'<div class="empty">Cap de les receptes carregades coincideix amb aquests filtres. Prova de canviar-ne algun o carrega més resultats.</div>':'');$('#links').innerHTML=links.map(x=>`<p><a class="source" href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${safe(x.title)} ↗</a><br><span class="muted">${safe(x.source||'Font externa')}${x.description?' · '+safe(x.description):''}</span></p>`).join('');$('#webLinks').classList.toggle('hidden',!links.length&&!nextLinks);updatePaging();renderSaved();}
 function renderSaved(){$('#savedGrid').innerHTML=saved.map(card).join('')||'<div class="empty">Prem el cor d’una recepta per guardar-la.</div>';const old=read('cookai3_legacySaved',[]);$('#legacySaved').textContent=old.length?`Conservem ${old.length} referències de favorits de l’antiga demo. Eren receptes de mostra i no es presenten com a receptes reals. Pots tornar a cercar aquests plats i guardar-ne una font real.`:'';}
+function summarizeSearch(warnings=[]){
+  const summary=[recipes.length?`${recipes.length} ${recipes.length===1?'recepta':'receptes'} de TheMealDB`:null,
+    links.length?`${links.length} ${links.length===1?'enllaç web':'enllaços web'}`:null].filter(Boolean).join(' · ');
+  state('success','Resultats de la cerca',[summary,...warnings].filter(Boolean).join('. '));
+}
+function updatePaging(){
+  for(const [kind,cursor] of [['recipes',nextRecipes],['links',nextLinks]]){
+    const button=$('#more-'+kind);
+    button.hidden=cursor===null;
+    button.disabled=loadingMore[kind];
+  }
+}
+async function requestSearch(context,extra={}){
+  const {q,ingredients,mode,signal}=context;
+  const response=await fetch('/api/search?'+new URLSearchParams({q,ingredients:ingredients.join(','),mode,...extra}),{signal});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'No s’ha pogut completar la cerca.');
+  return data;
+}
+async function loadMore(kind){
+  const context=searchContext,cursor=kind==='recipes'?nextRecipes:nextLinks;
+  if(!context||cursor===null||loadingMore[kind])return;
+  const button=$('#more-'+kind),status=$('#more-'+kind+'-status'),area=$(kind==='recipes'?'#results':'#links');
+  loadingMore[kind]=true;
+  area.setAttribute('aria-busy','true');
+  status.textContent='Carregant més resultats…';
+  updatePaging();
+  try{
+    const data=await requestSearch(context,kind==='recipes'?{part:'recipes',offset:String(cursor)}:{part:'links',cursor});
+    if(context!==searchContext)return;
+    let added=0,more;
+    if(kind==='recipes'){
+      const length=recipes.length;
+      const seen=new Set(recipes.map(recipe=>recipe.id));
+      for(const row of data.recipes||[])if(!seen.has(row.id)){seen.add(row.id);recipes.push(row);}
+      added=recipes.length-length;
+      more=nextRecipes=data.nextRecipes??null;
+    }else{
+      const length=links.length;
+      links=uniqueRecipeLinks([...links,...(data.links||[])]);
+      added=links.length-length;
+      more=nextLinks=data.nextLinks??null;
+    }
+    const message=added?(kind==='recipes'?added+(added===1?' recepta nova.':' receptes noves.'):added+(added===1?' enllaç nou.':' enllaços nous.')):
+      more!==null?'Aquest lot no té resultats nous; pots continuar.':'No hi ha més resultats en aquesta font.';
+    const providerNotice=kind==='links'&&data.braveStatus==='rate_limited'?'Brave ha arribat al límit temporal.':'';
+    status.textContent=[message,data.warning,providerNotice].filter(Boolean).join(' ');
+    if(recipes.length||links.length){
+      summarizeSearch();
+      $('#results').setAttribute('aria-busy',String(loadingMore.recipes));
+    }
+    const restoreFocus=document.activeElement===button;
+    render();
+    if(more===null&&restoreFocus)status.focus({preventScroll:true});
+  }catch(e){
+    if(context===searchContext&&e.name!=='AbortError')status.textContent='No s’han pogut carregar més resultats. Torna-ho a provar.';
+  }finally{
+    if(context===searchContext){
+      loadingMore[kind]=false;
+      area.setAttribute('aria-busy','false');
+      updatePaging();
+    }
+  }
+}
+$('#more-recipes').onclick=()=>void loadMore('recipes');
+$('#more-links').onclick=()=>void loadMore('links');
 let retrySearch;
 function state(kind,title,message,action){
   $('#searchState').dataset.state=kind;
@@ -74,24 +141,25 @@ async function search(q,ingredients=[],mode=currentIngredientMode()){
   controller=new AbortController();
   const id=++requestId;
   retrySearch=()=>search(q,ingredients,mode);
-  recipes=[];links=[];lastIngredients=ingredients;
+  searchContext={q,ingredients,mode,signal:controller.signal};
+  recipes=[];links=[];lastIngredients=ingredients;nextRecipes=null;nextLinks=null;loadingMore={recipes:false,links:false};
+  $('#links').setAttribute('aria-busy','false');
+  for(const kind of ['recipes','links'])$('#more-'+kind+'-status').textContent='';
   render();
   state('loading','Buscant receptes','Estem consultant les fonts originals.');
   $('#resultsHeading').focus({preventScroll:true});
   if($('#resultsHeading').getBoundingClientRect().bottom>window.innerHeight)$('#explore').scrollIntoView({block:'start'});
   try{
-    const response=await fetch('/api/search?'+new URLSearchParams({q,ingredients:ingredients.join(','),mode}),{signal:controller.signal});
-    const data=await response.json();
+    const data=await requestSearch(searchContext);
     if(id!==requestId)return;
-    if(!response.ok)throw Error(data.error||'No s’ha pogut completar la cerca.');
-    recipes=data.recipes||[];links=data.links||[];
+    recipes=data.recipes||[];links=uniqueRecipeLinks(data.links||[]);
+    nextRecipes=data.nextRecipes??null;nextLinks=data.nextLinks??null;
     const warnings=[
       {error:'Brave no ha respost correctament.',rate_limited:'Brave ha arribat al límit de consultes.'}[data.braveStatus],
       data.warning,
     ].filter(Boolean);
-    const summary=[recipes.length?`${recipes.length} ${recipes.length===1?'recepta':'receptes'} de TheMealDB`:null,
-      links.length?`${links.length} ${links.length===1?'enllaç web':'enllaços web'}`:null].filter(Boolean).join(' · ');
-    if(recipes.length||links.length)state('success','Resultats de la cerca',[summary,...warnings].filter(Boolean).join('. '));
+    if(recipes.length||links.length)summarizeSearch(warnings);
+    else if(nextRecipes!==null||nextLinks!==null)state('empty','Encara no hi ha coincidències',['Pots carregar el lot següent per continuar la cerca.',...warnings].join(' '),'Canvia la cerca');
     else state('empty','No hem trobat receptes',[ingredients.length?(mode==='all'?'Prova «Almenys un» o treu algun ingredient.':'Prova altres ingredients o escriu-los en anglès.'):'Prova un plat més senzill o escriu-ne el nom en anglès.',...warnings].join(' '),'Canvia la cerca');
     render();
   }catch(e){if(e.name!=='AbortError'&&id===requestId)state('error','La cerca no s’ha pogut completar',e.message||'La font no ha respost.','Torna-ho a provar');}

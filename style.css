@@ -204,3 +204,8 @@ nav button[aria-current="page"]{background:var(--forest);color:#fff}
   .section-head{align-items:flex-start;flex-direction:column}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.result-paging{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.result-paging:has(> button:not([hidden])),.result-paging:has(> p:not(:empty)){margin:16px 0 0}
+.result-paging p{margin:0;font-size:.81rem}
+.result-paging p:empty{display:none}
