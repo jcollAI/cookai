@@ -49,10 +49,20 @@ nav button[aria-current="page"]{background:var(--forest);color:#fff}
 .search input:focus-visible{outline:2px solid var(--forest);outline-offset:0;border-radius:4px}
 .search .primary{flex:none;padding-inline:14px;white-space:nowrap}
 .search .primary span{margin-left:4px}
-.search-extra{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.42fr);gap:10px}
-.search-extra label,.filters label,.form-row label{display:block;font-weight:710;font-size:.8rem;color:var(--ink);margin-bottom:4px}
-.search-extra label span{font-weight:400;color:var(--muted)}
-.search-extra input,.search-extra select,.filters select,.form-row input,.form-row select,.field{display:block;width:100%;min-width:0;min-height:43px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}
+.ingredient-search{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:11px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:8px 10px}
+.ingredient-field{min-width:0}
+.ingredient-field label,.ingredient-match legend,.filters label,.form-row label{display:block;font-weight:710;font-size:.8rem;color:var(--ink);margin-bottom:4px}
+.ingredient-field input,.filters select,.form-row input,.form-row select,.field{display:block;width:100%;min-width:0;min-height:43px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)}
+.ingredient-help{color:var(--muted);font-size:.73rem;margin:4px 0 0}
+.ingredient-match{padding:0;margin:0;border:0;min-width:0}
+.match-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;background:var(--sage);border:1px solid var(--line);border-radius:10px}
+.match-segments label{cursor:pointer;min-width:0;position:relative}
+.match-segments span{min-height:35px;display:grid;place-items:center;padding:3px 4px;color:var(--forest);font-size:.75rem;font-weight:700;border-radius:6px;text-align:center;line-height:1.15}
+.match-segments input:checked+span{background:var(--forest);color:#fff}
+.match-segments input:focus-visible+span{outline:2px solid var(--forest);outline-offset:2px}
+.ingredient-actions{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.ingredient-actions button{min-height:43px;padding:6px 10px;font-size:.79rem}
+.ingredient-actions button[hidden]{display:none}
 .quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:15px;color:var(--muted);font-size:.78rem}
 .quick>span{padding-right:3px;font-weight:710}
 .quick button{padding:5px 9px;min-height:32px;border:1px solid #d5dad0;border-radius:999px;background:transparent;color:var(--forest);font-weight:680;white-space:nowrap}
@@ -184,7 +194,9 @@ nav button[aria-current="page"]{background:var(--forest);color:#fff}
   .search-main svg{margin-left:5px}
   .search-main input{padding:8px 6px;font-size:.88rem}
   .search-main .primary{grid-column:1/-1;width:100%}
-  .search-extra input,.search-extra select{font-size:.82rem}
+  .ingredient-field input{font-size:.88rem}
+  .ingredient-search{grid-template-columns:1fr}
+  .ingredient-actions button{width:100%}
   .quick{font-size:.72rem;gap:5px}
   .quick button{padding-inline:7px}
   .grid{grid-template-columns:1fr}

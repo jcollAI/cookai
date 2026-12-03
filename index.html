@@ -28,18 +28,33 @@
       <span class="eyebrow hero-label"><span aria-hidden="true"></span> Del rebost al plat</span>
       <h1 id="hero-title">Què vols <em>cuinar</em> avui?</h1>
       <p class="hero-intro">Troba receptes reals a partir d’un plat o dels ingredients que ja tens a casa.</p>
-      <form id="searchForm" class="search-form">
-        <label class="sr-only" for="query">Plat o recepta</label>
-        <div class="search search-main">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="query" type="search" placeholder="Ex.: pollastre, carbonara, lasanya…" autocomplete="off">
-          <button type="submit" class="primary">Cerca receptes <span aria-hidden="true">→</span></button>
-        </div>
-        <div class="search-extra">
-          <div class="search-extra-input"><label for="filterIngredients">Ingredients <span>opcionals</span></label><input id="filterIngredients" placeholder="Ex.: tomàquet, arròs" autocomplete="off"></div>
-          <div><label for="ingredientMode">Coincidència</label><select id="ingredientMode"><option value="any">Algun</option><option value="all">Tots</option></select></div>
-        </div>
-      </form>
+      <div class="search-form">
+        <form id="searchForm">
+          <label class="sr-only" for="query">Nom del plat o recepta</label>
+          <div class="search search-main">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="query" type="search" placeholder="Ex.: pollastre, carbonara, lasanya…" autocomplete="off">
+            <button type="submit" class="primary">Cerca pel nom <span aria-hidden="true">→</span></button>
+          </div>
+        </form>
+        <form id="ingredientSearchForm" class="ingredient-search">
+          <div class="ingredient-field"><label for="filterIngredients">Amb els ingredients que tens</label>
+            <input id="filterIngredients" placeholder="Ex.: tomàquet, arròs" aria-describedby="ingredientHelp" autocomplete="off">
+            <p class="ingredient-help" id="ingredientHelp">Separa fins a 6 ingredients amb comes.</p>
+          </div>
+          <fieldset class="ingredient-match">
+            <legend>Quins ingredients hi han de sortir?</legend>
+            <div class="match-segments">
+              <label><input class="sr-only" type="radio" name="ingredientMode" value="any" checked><span>Almenys un</span></label>
+              <label><input class="sr-only" type="radio" name="ingredientMode" value="all"><span>Tots els indicats</span></label>
+            </div>
+          </fieldset>
+          <div class="ingredient-actions">
+            <button type="submit" class="secondary">Cerca per ingredients</button>
+            <button type="submit" id="combineSearch" class="secondary" value="combine" hidden>Combina amb el nom del plat</button>
+          </div>
+        </form>
+      </div>
       <div class="quick" aria-label="Suggeriments de cerca"><span>Prova:</span><button type="button" data-query="pollastre">Pollastre</button><button type="button" data-query="pasta">Pasta</button><button type="button" data-query="salmon">Salmó</button><button type="button" id="suggestHero">Amb el que tinc</button></div>
     </div>
     <div class="hero-art">

@@ -1,10 +1,11 @@
 import {norm,canonical,score,scaleAmount} from './lib/ingredients.js';
+import {ingredientCount, searchIngredientTerms, maxSearchIngredients} from './lib/recipe-search.js';
 const $=s=>document.querySelector(s),safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem('cookai3_'+key,JSON.stringify(value));return true}catch{$('#storageNotice').textContent='No s’han pogut desar les dades. Revisa l’espai o els permisos del navegador.';return false}};
 // Never overwrite or remove the old keys. Import the two previous formats once.
 function migrate(){if(read('cookai3_migrated',false))return;const pantry=[...read('cookai2_pantry',[]),...read('cookai_real_pantry',[])].filter(x=>typeof x==='string');const shopping=[...read('cookai2_shopping',[]),...read('cookai_real_shopping',[])].filter(x=>x&&typeof x.name==='string');const uniqueShop=[...new Map(shopping.map(x=>[JSON.stringify([norm(x.name),x.amount||'',!!x.bought]),x])).values()];const ok=[save('pantry',[...new Map(pantry.map(x=>[canonical(x),x])).values()]),save('shopping',uniqueShop),save('profile',read('cookai2_profile',{name:'',diet:'cap',avoid:''})),save('legacySaved',read('cookai2_saved',[]))].every(Boolean);if(ok)save('migrated',true);}
-migrate();let pantry=read('cookai3_pantry',[]),shopping=read('cookai3_shopping',[]),profile=read('cookai3_profile',{name:'',diet:'cap',avoid:''}),saved=read('cookai3_saved',[]),metadata=read('cookai3_metadata',{}),recipes=[],links=[],searchIngredients=[],requestId=0,controller,activeRecipe=null,factor=1,timerEnd=read('cookai3_timerEnd',0);
+migrate();let pantry=read('cookai3_pantry',[]),shopping=read('cookai3_shopping',[]),profile=read('cookai3_profile',{name:'',diet:'cap',avoid:''}),saved=read('cookai3_saved',[]),metadata=read('cookai3_metadata',{}),recipes=[],links=[],lastIngredients=[],requestId=0,controller,activeRecipe=null,factor=1,timerEnd=read('cookai3_timerEnd',0);
 const allRecipes=()=>[...new Map([...saved,...recipes].map(r=>[r.id,r])).values()];
 function tab(id,moveFocus=false){
   for(const s of ['explore','pantry','saved','shopping','profile'])$('#'+s).classList.toggle('hidden',s!==id);
@@ -48,7 +49,7 @@ function card(r){
     </div>
   </article>`;
 }
-function render(){let list=recipes.filter(r=>{const s=score(r,pantry),m=meta(r),match=$('#match').value,time=$('#timeFilter').value,diet=$('#dietFilter').value;if(match==='some'&&!s.have.length||match==='full'&&s.missing.length)return false;if(time!=='all'&&(!m.minutes||m.minutes>Number(time)))return false;if(diet==='vegetarià'&&!vegetarian(r)||diet==='alta proteïna'&&!m.highProtein)return false;if(profile.avoid&&r.ingredients.some(i=>canonical(i.name)===canonical(profile.avoid)))return false;if(searchIngredients.length){const hit=x=>r.ingredients.some(i=>canonical(i.name)===canonical(x));if($('#ingredientMode').value==='all'?!searchIngredients.every(hit):!searchIngredients.some(hit))return false;}return true;});const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='fast'?(meta(a).minutes||Infinity)-(meta(b).minutes||Infinity):sort==='easy'?(['Fàcil','Mitjana','Difícil'].indexOf(meta(a).difficulty)+1||99)-(['Fàcil','Mitjana','Difícil'].indexOf(meta(b).difficulty)+1||99):score(b,pantry).ratio-score(a,pantry).ratio);$('#resultCount').textContent=recipes.length?`${list.length} de ${recipes.length} receptes`:'';$('#results').innerHTML=list.map(card).join('')||(recipes.length?'<div class="empty">Cap recepta coincideix amb aquests filtres. Prova de canviar-ne algun.</div>':'');$('#links').innerHTML=links.map(x=>`<p><a class="source" href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${safe(x.title)} ↗</a><br><span class="muted">${safe(x.description)}</span></p>`).join('');$('#webLinks').classList.toggle('hidden',!links.length);renderSaved();}
+function render(){let list=recipes.filter(r=>{const s=score(r,pantry),m=meta(r),match=$('#match').value,time=$('#timeFilter').value,diet=$('#dietFilter').value;if(match==='some'&&!s.have.length||match==='full'&&s.missing.length)return false;if(time!=='all'&&(!m.minutes||m.minutes>Number(time)))return false;if(diet==='vegetarià'&&!vegetarian(r)||diet==='alta proteïna'&&!m.highProtein)return false;if(profile.avoid&&r.ingredients.some(i=>canonical(i.name)===canonical(profile.avoid)))return false;return true;});const sort=$('#sort').value;list.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='fast'?(meta(a).minutes||Infinity)-(meta(b).minutes||Infinity):sort==='easy'?(['Fàcil','Mitjana','Difícil'].indexOf(meta(a).difficulty)+1||99)-(['Fàcil','Mitjana','Difícil'].indexOf(meta(b).difficulty)+1||99):ingredientCount(b,lastIngredients)-ingredientCount(a,lastIngredients)||score(b,pantry).ratio-score(a,pantry).ratio);$('#resultCount').textContent=recipes.length?`${list.length} de ${recipes.length} receptes`:'';$('#results').innerHTML=list.map(card).join('')||(recipes.length?'<div class="empty">Cap recepta coincideix amb aquests filtres. Prova de canviar-ne algun.</div>':'');$('#links').innerHTML=links.map(x=>`<p><a class="source" href="${safe(x.url)}" target="_blank" rel="noopener noreferrer">${safe(x.title)} ↗</a><br><span class="muted">${safe(x.description)}</span></p>`).join('');$('#webLinks').classList.toggle('hidden',!links.length);renderSaved();}
 function renderSaved(){$('#savedGrid').innerHTML=saved.map(card).join('')||'<div class="empty">Prem el cor d’una recepta per guardar-la.</div>';const old=read('cookai3_legacySaved',[]);$('#legacySaved').textContent=old.length?`Conservem ${old.length} referències de favorits de l’antiga demo. Eren receptes de mostra i no es presenten com a receptes reals. Pots tornar a cercar aquests plats i guardar-ne una font real.`:'';}
 let retrySearch;
 function state(kind,title,message,action){
@@ -67,19 +68,19 @@ document.addEventListener('error',event=>{
   if(event.target instanceof HTMLImageElement&&event.target.closest('.food'))event.target.hidden=true;
 },true);
 
-async function search(q,ingredients=[]){
+async function search(q,ingredients=[],mode=currentIngredientMode()){
   tab('explore');
   controller?.abort();
   controller=new AbortController();
   const id=++requestId;
-  retrySearch=()=>search(q,ingredients);
-  recipes=[];links=[];searchIngredients=ingredients;
+  retrySearch=()=>search(q,ingredients,mode);
+  recipes=[];links=[];lastIngredients=ingredients;
   render();
   state('loading','Buscant receptes','Estem consultant les fonts originals.');
   $('#resultsHeading').focus({preventScroll:true});
   if($('#resultsHeading').getBoundingClientRect().bottom>window.innerHeight)$('#explore').scrollIntoView({block:'start'});
   try{
-    const response=await fetch('/api/search?'+new URLSearchParams({q,ingredients:ingredients.join(',')}),{signal:controller.signal});
+    const response=await fetch('/api/search?'+new URLSearchParams({q,ingredients:ingredients.join(','),mode}),{signal:controller.signal});
     const data=await response.json();
     if(id!==requestId)return;
     if(!response.ok)throw Error(data.error||'No s’ha pogut completar la cerca.');
@@ -91,19 +92,40 @@ async function search(q,ingredients=[]){
     const summary=[recipes.length?`${recipes.length} ${recipes.length===1?'recepta':'receptes'} de TheMealDB`:null,
       links.length?`${links.length} ${links.length===1?'enllaç web':'enllaços web'}`:null].filter(Boolean).join(' · ');
     if(recipes.length||links.length)state('success','Resultats de la cerca',[summary,...warnings].filter(Boolean).join('. '));
-    else state('empty','No hem trobat receptes',['Prova un plat més senzill o escriu-ne el nom en anglès.',...warnings].join(' '),'Canvia la cerca');
+    else state('empty','No hem trobat receptes',[ingredients.length?(mode==='all'?'Prova «Almenys un» o treu algun ingredient.':'Prova altres ingredients o escriu-los en anglès.'):'Prova un plat més senzill o escriu-ne el nom en anglès.',...warnings].join(' '),'Canvia la cerca');
     render();
   }catch(e){if(e.name!=='AbortError'&&id===requestId)state('error','La cerca no s’ha pogut completar',e.message||'La font no ha respost.','Torna-ho a provar');}
 }
+const currentIngredientMode=()=>document.querySelector('input[name="ingredientMode"]:checked').value;
+const readIngredients=()=>searchIngredientTerms($('#filterIngredients').value);
+const updateCombine=()=>{$('#combineSearch').hidden=!$('#query').value.trim()||!readIngredients().length;};
+for(const id of ['query','filterIngredients'])$('#'+id).addEventListener('input',updateCombine);
 $('#searchForm').onsubmit=e=>{
   e.preventDefault();
-  const q=$('#query').value.trim(),ingredients=$('#filterIngredients').value.split(/[,;]/).map(x=>x.trim()).filter(Boolean);
-  if(q||ingredients.length)search(q,ingredients);
-  else{state('empty','Afegeix un plat o un ingredient','Escriu què vols cuinar o què tens a casa.','Ves a la cerca');$('#query').focus();}
+  const q=$('#query').value.trim();
+  if(q)void search(q,[]);
+  else{state('empty','Escriu el nom del plat','Si només tens ingredients, fes servir la cerca de sota.','Ves a la cerca');$('#query').focus();}
 };
-// Suggestions use pantry terms to retrieve candidates, then rank with the full pantry.
-async function pantrySearch(){if(!pantry.length){tab('pantry');$('#pantryInput').focus();return;}$('#query').value='';$('#filterIngredients').value=pantry.join(', ');$('#ingredientMode').value='any';await search('',pantry);}
-$('#suggest').onclick=pantrySearch;$('#suggestHero').onclick=pantrySearch;for(const id of ['match','sort','timeFilter','dietFilter','ingredientMode'])$('#'+id).onchange=render;
+$('#ingredientSearchForm').onsubmit=e=>{
+  e.preventDefault();
+  const input=$('#filterIngredients'),ingredients=readIngredients();
+  const q=e.submitter?.value==='combine'?$('#query').value.trim():'';
+  if(!ingredients.length||ingredients.length>maxSearchIngredients){
+    input.setCustomValidity(!ingredients.length?'Escriu almenys un ingredient.':'Escriu com a màxim '+maxSearchIngredients+' ingredients diferents.');
+    input.reportValidity();input.setCustomValidity('');return;
+  }
+  void search(q,ingredients);
+};
+async function pantrySearch(){
+  if(!pantry.length){tab('pantry');$('#pantryInput').focus();return;}
+  const ingredients=searchIngredientTerms(pantry.join(',')).slice(0,maxSearchIngredients);
+  if(!ingredients.length)return;
+  $('#query').value='';$('#filterIngredients').value=ingredients.join(', ');
+  document.querySelector('input[name="ingredientMode"][value="any"]').checked=true;
+  updateCombine();await search('',ingredients,'any');
+}
+$('#suggest').onclick=pantrySearch;$('#suggestHero').onclick=pantrySearch;
+for(const id of ['match','sort','timeFilter','dietFilter'])$('#'+id).onchange=render;
 function shopRender(){$('#shopList').innerHTML=shopping.map((x,i)=>`<div class="shopping-line"><input type="checkbox" aria-label="Marcar ${safe(x.name)} com comprat" data-bought="${i}" ${x.bought?'checked':''}><span style="flex:1;${x.bought?'text-decoration:line-through;opacity:.5':''}">${safe(x.name)} ${safe(x.amount)}</span><button class="secondary" data-edit="${i}">Editar</button><button class="secondary" data-delete="${i}">Eliminar</button></div>`).join('')||'<p class="muted">Encara no tens productes.</p>';}
 $('#shopForm').onsubmit=e=>{e.preventDefault();const name=$('#shopName').value.trim(),amount=$('#shopAmount').value.trim();if(!name)return;shopping.push({name,amount,bought:false});save('shopping',shopping);e.target.reset();shopRender();};$('#clearBought').onclick=()=>{shopping=shopping.filter(x=>!x.bought);save('shopping',shopping);shopRender();};
 function openModal(html){$('#detailContent').innerHTML=html;if(!$('#detail').open)$('#detail').showModal();const title=$('#detailContent h2');if(title){title.id='dialog-title';$('#detail').setAttribute('aria-labelledby','dialog-title');}else $('#detail').removeAttribute('aria-labelledby');}
@@ -116,6 +138,6 @@ function updateTimer(){const bar=$('#timerBar');bar.classList.toggle('hidden',!t
 setInterval(updateTimer,500);$('#stopTimer').onclick=()=>{timerEnd=0;save('timerEnd',0);updateTimer();};
 $('#profileName').value=profile.name||'';$('#profileDiet').value=profile.diet||'cap';$('#profileAvoid').value=profile.avoid||'';$('#dietFilter').value=profile.diet==='cap'?'all':profile.diet;
 $('#profileForm').onsubmit=e=>{e.preventDefault();profile={name:$('#profileName').value.trim(),diet:$('#profileDiet').value,avoid:$('#profileAvoid').value.trim()};save('profile',profile);$('#dietFilter').value=profile.diet==='cap'?'all':profile.diet;render();$('#profileStatus').textContent=' Preferències desades';};
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.query){$('#query').value=b.dataset.query;$('#filterIngredients').value='';search(b.dataset.query);}if(b.dataset.removePantry!==undefined){pantry.splice(+b.dataset.removePantry,1);save('pantry',pantry);pantryRender();render();}if(b.dataset.delete!==undefined){shopping.splice(+b.dataset.delete,1);save('shopping',shopping);shopRender();}if(b.dataset.edit!==undefined){const x=shopping[+b.dataset.edit],name=prompt('Producte',x.name);if(name===null||!name.trim())return;const amount=prompt('Quantitat',x.amount||'');if(amount===null)return;Object.assign(x,{name:name.trim(),amount:amount.trim()});save('shopping',shopping);shopRender();}if(b.dataset.save){const id=b.dataset.save,r=allRecipes().find(x=>x.id===id);saved=saved.some(x=>x.id===id)?saved.filter(x=>x.id!==id):[...saved,r];save('saved',saved);const section=b.closest('section')?.id;render();if(section)Array.from($('#'+section).querySelectorAll('[data-save]')).find(button=>button.dataset.save===id)?.focus({preventScroll:true});}if(b.dataset.recipe)openRecipe(b.dataset.recipe);if(b.dataset.adapt)openRecipe(b.dataset.adapt,true);if(b.dataset.cook!==undefined)cook(+b.dataset.cook);if(b.dataset.addIngredient){shopping.push({name:b.dataset.addIngredient,amount:b.dataset.amount||'',bought:false});save('shopping',shopping);shopRender();b.textContent='Afegit ✓';b.disabled=true;}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.query){$('#query').value=b.dataset.query;$('#filterIngredients').value='';updateCombine();search(b.dataset.query,[]);}if(b.dataset.removePantry!==undefined){pantry.splice(+b.dataset.removePantry,1);save('pantry',pantry);pantryRender();render();}if(b.dataset.delete!==undefined){shopping.splice(+b.dataset.delete,1);save('shopping',shopping);shopRender();}if(b.dataset.edit!==undefined){const x=shopping[+b.dataset.edit],name=prompt('Producte',x.name);if(name===null||!name.trim())return;const amount=prompt('Quantitat',x.amount||'');if(amount===null)return;Object.assign(x,{name:name.trim(),amount:amount.trim()});save('shopping',shopping);shopRender();}if(b.dataset.save){const id=b.dataset.save,r=allRecipes().find(x=>x.id===id);saved=saved.some(x=>x.id===id)?saved.filter(x=>x.id!==id):[...saved,r];save('saved',saved);const section=b.closest('section')?.id;render();if(section)Array.from($('#'+section).querySelectorAll('[data-save]')).find(button=>button.dataset.save===id)?.focus({preventScroll:true});}if(b.dataset.recipe)openRecipe(b.dataset.recipe);if(b.dataset.adapt)openRecipe(b.dataset.adapt,true);if(b.dataset.cook!==undefined)cook(+b.dataset.cook);if(b.dataset.addIngredient){shopping.push({name:b.dataset.addIngredient,amount:b.dataset.amount||'',bought:false});save('shopping',shopping);shopRender();b.textContent='Afegit ✓';b.disabled=true;}});
 document.addEventListener('change',e=>{if(e.target.dataset.bought!==undefined){shopping[+e.target.dataset.bought].bought=e.target.checked;save('shopping',shopping);shopRender();}if(e.target.id==='servings'||e.target.id==='multiplier'){const value=Number(e.target.value);if(value<=0||!Number.isFinite(value))return;factor=e.target.id==='servings'?value/meta(activeRecipe).servings:value;renderIngredients();}});
 $('#closeDetail').onclick=()=>$('#detail').close();pantryRender();shopRender();renderSaved();updateTimer();
